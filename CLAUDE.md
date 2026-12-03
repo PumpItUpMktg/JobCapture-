@@ -15,3 +15,14 @@ PIT-Launchpad; see `docs/PORT.md` for what moved, what was cut, and what is left
 - Everything for all tenants — no brand hardcoding.
 - Jobs are plumbing, posts are a decision: a job shares on publish; nothing else posts on its own.
 - GBP copy carries no phone numbers; the link is the Learn-more button. Client names never reach a published page.
+
+## Joby intake (per tenant, optional)
+- A tenant's Joby credentials live on its `joby` Connection (encrypted): `api_key`, `completed_status`, `webhook_id`,
+  `webhook_secret`, `job_type_map`. Never in env. `JobySettings::forSite` reads them; `JobyConnector` writes them.
+- The key is proven before it is stored (`connect()` calls `/lead_statuses`); the operator picks the "done" status
+  from that list — it is account-defined, never assumed.
+- Imports are idempotent on `import_key = joby:<lead id>` and go through `ManualJobIntake`, so a Joby job is a
+  captured job like any other (enhance → review → publish → share). Nothing drafts or publishes on its own.
+- The webhook fails closed (no header / no secret / bad HMAC → 401); every accepted delivery is a `JobyEvent` row.
+  `jobcapture:import-joby-all --execute` (daily 04:40) is the safety net under it.
+- Tests bind `Tests\Support\FakeJobyClient` to `JobyClient`; `JobyClientFactory` hands a bound client back untouched.
