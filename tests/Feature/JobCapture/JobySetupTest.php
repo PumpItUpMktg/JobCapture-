@@ -67,7 +67,7 @@ test('the Setup card connects Joby verify-before-store, saves the completed stat
     $page->saveJobySettings();
     $settings = JobySettings::forSite($this->site);
     expect($settings->completedStatus)->toBe('Completed')
-        ->and($settings->jobTypeMap)->toBe(['sump pump install' => (string) $type->id]);
+        ->and($settings->jobTypeMap)->toBe(['sump pump install' => (string) $type->id]);   // lower-cased for lookup
 
     // Re-opening the page shows the saved map.
     expect(jobySetupPage()->jobyTypeMap)->toBe([(string) $type->id => 'Sump Pump Install']);

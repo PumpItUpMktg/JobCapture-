@@ -215,7 +215,7 @@ class JobCaptureSetup extends Page
         foreach ($this->jobyTypeMap as $typeId => $jobyName) {
             $jobyName = trim((string) $jobyName);
             if ($jobyName !== '') {
-                $map[mb_strtolower($jobyName)] = (string) $typeId;
+                $map[$jobyName] = (string) $typeId;   // kept as typed; JobySettings lower-cases on lookup
             }
         }
         try {
@@ -288,7 +288,14 @@ class JobCaptureSetup extends Page
         $site = $this->site;
         $settings = $site === null ? null : JobySettings::forSite($site);
         $this->jobyCompletedStatus = $settings === null ? '' : ($settings->completedStatus ?? '');
-        $byId = $settings === null ? [] : array_flip($settings->jobTypeMap);   // our id → joby name
+        $connection = $site === null ? null : JobySettings::connection($site);
+        $credentials = is_array($connection?->credentials) ? $connection->credentials : [];
+        $byId = [];   // our id → the Joby name as typed
+        foreach ((array) ($credentials['job_type_map'] ?? []) as $name => $id) {
+            if (is_string($name) && is_string($id)) {
+                $byId[$id] = $name;
+            }
+        }
         $this->jobyTypeMap = [];
         foreach ($this->jobTypes as $type) {
             $this->jobyTypeMap[$type['id']] = isset($byId[$type['id']]) ? (string) $byId[$type['id']] : '';
