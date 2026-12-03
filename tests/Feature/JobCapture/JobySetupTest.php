@@ -50,11 +50,12 @@ test('the Setup card connects Joby verify-before-store, saves the completed stat
     $this->fake->badKey = false;
     $page->jobyApiKey = 'joby_live_good';
     $page->connectJoby();
-    expect($page->jobyApiKey)->toBe('')
-        ->and($page->joby['connected'])->toBeTrue()
-        ->and($page->joby['statuses'])->toBe(['New', 'Scheduled', 'Completed'])
-        ->and($page->joby['completed_status'])->toBeNull()
-        ->and($page->joby['webhook_id'])->toBeNull();
+    expect($page->jobyApiKey)->toBe('');
+    $joby = jobySetupPage()->joby;   // computed properties cache per instance (per request in Livewire)
+    expect($joby['connected'])->toBeTrue()
+        ->and($joby['statuses'])->toBe(['New', 'Scheduled', 'Completed'])
+        ->and($joby['completed_status'])->toBeNull()
+        ->and($joby['webhook_id'])->toBeNull();
 
     // Completed status + the job-type map from the tenant's own types.
     $type = JobType::factory()->create(['site_id' => $this->site->id, 'label' => 'Sump Pump Replacement']);
