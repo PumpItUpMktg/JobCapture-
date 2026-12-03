@@ -19,10 +19,6 @@ return new class extends Migration
             $table->boolean('referral_mode')->default(false)->after('warranty_applicable');
         });
 
-        Schema::table('conversion_configs', function (Blueprint $table): void {
-            $table->string('referral_cta_label')->nullable();
-            $table->string('referral_cta_url')->nullable();
-        });
     }
 
     public function down(): void
@@ -31,8 +27,5 @@ return new class extends Migration
             $table->dropColumn('referral_mode');
         });
 
-        Schema::table('conversion_configs', function (Blueprint $table): void {
-            $table->dropColumn(['referral_cta_label', 'referral_cta_url']);
-        });
     }
 };
