@@ -86,7 +86,7 @@ final class HttpJobyClient implements JobyClient
 
     public function createWebhook(string $url, array $events, string $description = ''): array
     {
-        $payload = ['url' => $url, 'events' => array_values($events)];
+        $payload = ['url' => $url, 'events' => $events];
         if ($description !== '') {
             $payload['description'] = mb_substr($description, 0, 200);
         }

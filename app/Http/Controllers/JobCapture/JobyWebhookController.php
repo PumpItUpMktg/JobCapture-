@@ -31,7 +31,7 @@ final class JobyWebhookController extends Controller
 
         $header = (string) config('jobcapture.joby.signature_header', 'X-Joby-Webhook-Signature');
         $signature = $request->header($header) ?? $request->header('X-Joby-Signature') ?? $request->header('X-Signature');
-        if (! $verifier->verify((string) $request->getContent(), is_array($signature) ? ($signature[0] ?? null) : $signature, $settings->webhookSecret)) {
+        if (! $verifier->verify((string) $request->getContent(), $signature, $settings->webhookSecret)) {
             return response()->json(['message' => 'Invalid signature.'], 401);
         }
 
