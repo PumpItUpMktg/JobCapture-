@@ -2,6 +2,7 @@
 
 namespace App\Filament\Console\Pages;
 
+use App\Enums\JobSource;
 use App\Enums\JobStatus;
 use App\Filament\Concerns\ReviewsJobs;
 use App\JobCapture\Review\JobReviewActions;
@@ -84,6 +85,7 @@ class JobReview extends ConsolePage
             'id' => (string) $job->id,
             'status' => $job->status->value,
             'status_label' => $job->status->label(),
+            'imported_from' => $job->source === JobSource::Joby ? 'Joby' : null,
             'client' => (string) $job->client_name_display,
             'city' => $job->job_city_id !== null ? $job->city->name : null,
             'county' => $job->job_county_id !== null ? $job->county->name : null,

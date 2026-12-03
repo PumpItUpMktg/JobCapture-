@@ -122,6 +122,7 @@
                 <div class="jr-head">
                     <h3>{{ $job['client'] ?: 'Job' }}
                         <span class="jr-badge">{{ $job['status_label'] }}</span>
+                        @if (! empty($job['imported_from']))<span class="jr-badge" style="background:rgba(234,179,8,.18);color:#a16207;" title="Imported from the client’s CRM — check the write-up before approving">from {{ $job['imported_from'] }}</span>@endif
                     </h3>
                     <span class="jr-meta">
                         {{ $job['city'] ?: '—' }}{{ $job['county'] ? ', '.$job['county'] : '' }}

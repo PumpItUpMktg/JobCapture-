@@ -2,7 +2,15 @@
 
 namespace App\Filament\Console\Pages;
 
+use App\Integrations\Joby\JobyClientFactory;
+use App\Integrations\Joby\JobyException;
+use App\JobCapture\Joby\JobyConnector;
+use App\JobCapture\Joby\JobySettings;
 use App\JobCapture\Onboarding\JobCaptureOnboarder;
+use App\Jobs\ImportJobyBacklog;
+use App\Models\JobType;
+use App\Models\JobyEvent;
+use App\Models\Scopes\SiteScope;
 use App\Models\Site;
 use App\Models\User;
 use App\Onboarding\WordpressPrep;
@@ -22,6 +30,8 @@ use Illuminate\Support\Facades\Auth;
  * @property-read Site|null $site
  * @property-read array<string, bool> $checklist
  * @property-read bool $connected
+ * @property-read list<array{id: string, label: string}> $jobTypes
+ * @property-read array{connected: bool, completed_status: ?string, webhook_id: ?string, statuses: list<string>, last_event: ?string, imported: int}|null $joby
  */
 class JobCaptureSetup extends Page
 {
@@ -54,6 +64,14 @@ class JobCaptureSetup extends Page
 
     public string $appPassword = '';
 
+    // Joby form (optional).
+    public string $jobyApiKey = '';
+
+    public string $jobyCompletedStatus = '';
+
+    /** @var array<string, string> our JobType id → the Joby job-type name that maps to it */
+    public array $jobyTypeMap = [];
+
     // Add-tech form.
     public string $techName = '';
 
@@ -79,6 +97,7 @@ class JobCaptureSetup extends Page
     public function mount(): void
     {
         $this->siteId = session('job_capture_onboard_site_id');
+        $this->loadJobyForm();
     }
 
     public function getSiteProperty(): ?Site
@@ -105,6 +124,175 @@ class JobCaptureSetup extends Page
         $site = $this->site;
 
         return $site !== null && app(WordpressPrep::class)->isConnected($site);
+    }
+
+    /**
+     * The tenant's Joby state for the card: connected?, the completed status, the webhook, the account's
+     * statuses (read live, so the pick list is the account's own), the last delivery and the import count.
+     *
+     * @return array{connected: bool, completed_status: ?string, webhook_id: ?string, statuses: list<string>, last_event: ?string, imported: int}|null
+     */
+    public function getJobyProperty(): ?array
+    {
+        $site = $this->site;
+        if ($site === null) {
+            return null;
+        }
+        $settings = JobySettings::forSite($site);
+        if ($settings === null) {
+            return ['connected' => false, 'completed_status' => null, 'webhook_id' => null, 'statuses' => [], 'last_event' => null, 'imported' => 0];
+        }
+        $statuses = [];
+        try {
+            foreach (app(JobyClientFactory::class)->usingKey($settings->apiKey)->leadStatuses() as $status) {
+                $statuses[] = $status['name'];
+            }
+        } catch (\Throwable) {
+            // the key may have been revoked since — the card still renders, the pick list is empty
+        }
+        $last = JobyEvent::withoutGlobalScope(SiteScope::class)->where('site_id', $site->id)->latest('received_at')->first();
+
+        return [
+            'connected' => true,
+            'completed_status' => $settings->completedStatus,
+            'webhook_id' => $settings->webhookId,
+            'statuses' => $statuses,
+            'last_event' => $last === null ? null : $last->event.' · '.$last->outcome.' · '.$last->received_at?->diffForHumans(),
+            'imported' => JobyEvent::withoutGlobalScope(SiteScope::class)->where('site_id', $site->id)->where('outcome', 'imported')->count(),
+        ];
+    }
+
+    /** @return list<array{id: string, label: string}> the tenant's own job types, for the Joby map */
+    public function getJobTypesProperty(): array
+    {
+        $site = $this->site;
+        if ($site === null) {
+            return [];
+        }
+
+        return JobType::withoutGlobalScope(SiteScope::class)->where('site_id', $site->id)->orderBy('label')->get()
+            ->map(fn (JobType $t): array => ['id' => (string) $t->id, 'label' => (string) $t->label])->values()->all();
+    }
+
+    /** Joby (optional) — connect-and-verify the API key; the account's statuses prove it. */
+    public function connectJoby(): void
+    {
+        $site = $this->requireSite();
+        if ($site === null) {
+            return;
+        }
+        if (trim($this->jobyApiKey) === '') {
+            Notification::make()->title('Paste the Joby API key.')->warning()->send();
+
+            return;
+        }
+        try {
+            $statuses = app(JobyConnector::class)->connect($site, trim($this->jobyApiKey));
+        } catch (JobyException $e) {
+            $this->jobyApiKey = '';
+            Notification::make()->title('Joby refused the key')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+        $this->jobyApiKey = ''; // never keep the secret in component state
+        $this->loadJobyForm();
+        Notification::make()->title('Joby connected — '.count($statuses).' lead statuses read. Pick the one that means the job is done.')->success()->send();
+    }
+
+    /** Save the completed status + job-type map. */
+    public function saveJobySettings(): void
+    {
+        $site = $this->requireSite();
+        if ($site === null) {
+            return;
+        }
+        if (trim($this->jobyCompletedStatus) === '') {
+            Notification::make()->title('Pick the lead status that means the job is done.')->warning()->send();
+
+            return;
+        }
+        $map = [];
+        foreach ($this->jobyTypeMap as $typeId => $jobyName) {
+            $jobyName = trim((string) $jobyName);
+            if ($jobyName !== '') {
+                $map[mb_strtolower($jobyName)] = (string) $typeId;
+            }
+        }
+        try {
+            app(JobyConnector::class)->settings($site, trim($this->jobyCompletedStatus), $map);
+        } catch (JobyException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+
+            return;
+        }
+        Notification::make()->title('Joby settings saved.')->success()->send();
+    }
+
+    /** Subscribe (or re-subscribe) the tenant's webhook; Joby then pushes each completed lead. */
+    public function subscribeJoby(): void
+    {
+        $site = $this->requireSite();
+        if ($site === null) {
+            return;
+        }
+        try {
+            $id = app(JobyConnector::class)->subscribe($site);
+        } catch (JobyException $e) {
+            Notification::make()->title('Could not subscribe')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+        Notification::make()->title("Webhook subscribed ({$id}). Completed leads now arrive on their own.")->success()->send();
+    }
+
+    /** Ask Joby to send a test delivery to the webhook. */
+    public function testJoby(): void
+    {
+        $site = $this->requireSite();
+        if ($site === null) {
+            return;
+        }
+        try {
+            $result = app(JobyConnector::class)->test($site);
+        } catch (JobyException $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+
+            return;
+        }
+        if ($result['delivered']) {
+            Notification::make()->title('Joby reached the webhook (HTTP '.($result['status_code'] ?? '—').').')->success()->send();
+        } else {
+            Notification::make()->title('Test delivery failed')->body((string) ($result['error'] ?? 'no detail from Joby'))->danger()->send();
+        }
+    }
+
+    /** Pull the account's completed leads from the last N days now (queued; the worker imports). */
+    public function importJobyNow(): void
+    {
+        $site = $this->requireSite();
+        if ($site === null) {
+            return;
+        }
+        $settings = JobySettings::forSite($site);
+        if ($settings?->completedStatus === null) {
+            Notification::make()->title('Save the completed status first.')->warning()->send();
+
+            return;
+        }
+        ImportJobyBacklog::dispatch((string) $site->id, 30);
+        Notification::make()->title('Importing the last 30 days of completed leads — they appear on the Review board as they land.')->success()->send();
+    }
+
+    private function loadJobyForm(): void
+    {
+        $site = $this->site;
+        $settings = $site === null ? null : JobySettings::forSite($site);
+        $this->jobyCompletedStatus = $settings?->completedStatus ?? '';
+        $byId = $settings === null ? [] : array_flip($settings->jobTypeMap);   // our id → joby name
+        $this->jobyTypeMap = [];
+        foreach ($this->jobTypes as $type) {
+            $this->jobyTypeMap[$type['id']] = isset($byId[$type['id']]) ? (string) $byId[$type['id']] : '';
+        }
     }
 
     /** Step 1 — create the tenant, stamped as a standalone Job Capture client. */
