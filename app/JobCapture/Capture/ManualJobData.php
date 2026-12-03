@@ -2,6 +2,8 @@
 
 namespace App\JobCapture\Capture;
 
+use App\Enums\JobSource;
+
 /**
  * An operator's manual/backfill job entry (§5) — the same shape as a tech's {@see CaptureData}, minus GPS
  * (there's no device fix) and plus the two things only an operator supplies: the typed street `address`
@@ -22,5 +24,9 @@ final class ManualJobData
         public readonly array $photos = [],
         /** The source system's id (a CRM job id) — a re-import of the same row is skipped. */
         public readonly ?string $importKey = null,
+        /** Where the row came from — manual (operator backfill, CSV) or a CRM intake such as Joby. */
+        public readonly JobSource $source = JobSource::Manual,
+        public readonly ?string $jobyJobId = null,
+        public readonly ?string $jobyJobTypeRaw = null,
     ) {}
 }

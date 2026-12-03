@@ -48,6 +48,12 @@ return [
         'timeout' => (int) env('UPLOAD_POST_TIMEOUT', 60),
     ],
 
+    // Joby CRM (per-tenant API key lives on the tenant's Connection; these are transport defaults).
+    'joby' => [
+        'base_url' => env('JOBY_BASE_URL', 'https://api.joby.io/v1'),
+        'timeout' => (int) env('JOBY_TIMEOUT', 30),
+    ],
+
     // Photos: Cloudflare R2 (S3 API).
     'r2' => [
         'key' => env('R2_ACCESS_KEY_ID'),

@@ -2,7 +2,6 @@
 
 namespace App\JobCapture\Capture;
 
-use App\Enums\JobSource;
 use App\Enums\JobStatus;
 use App\Integrations\Census\Geocoder;
 use App\JobCapture\Photos\JobPhotoStore;
@@ -45,7 +44,7 @@ final class ManualJobIntake
 
         $job = new Job([
             'site_id' => $site->id,
-            'source' => JobSource::Manual,
+            'source' => $data->source,
             'status' => JobStatus::Captured,
             'tech_id' => null,
             'client_name_full' => trim($data->clientName) !== '' ? trim($data->clientName) : null,
@@ -58,6 +57,8 @@ final class ManualJobIntake
             'performed_at' => $data->performedAt,
             'primary_photo_index' => 0,
             'import_key' => $data->importKey,
+            'joby_job_id' => $data->jobyJobId,
+            'joby_job_type_raw' => $data->jobyJobTypeRaw,
         ]);
         $job->save();
 

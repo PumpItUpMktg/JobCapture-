@@ -204,4 +204,11 @@ return [
     'job_capture' => [
         'login_code_ttl' => (int) env('JOB_CAPTURE_LOGIN_CODE_TTL', 15),
     ],
+
+    // Joby intake: a lead moving into the tenant's completed status imports as a captured job.
+    'joby' => [
+        'events' => ['lead.status_changed'],
+        'signature_header' => env('JOBCAPTURE_JOBY_SIGNATURE_HEADER', 'X-Joby-Webhook-Signature'),
+        'max_photos' => (int) env('JOBCAPTURE_JOBY_MAX_PHOTOS', 3),
+    ],
 ];
