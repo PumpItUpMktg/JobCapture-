@@ -19,7 +19,9 @@ use App\Social\Provider\MockSocialProvider;
 use App\Social\Provider\SocialProvider;
 use App\Social\Provider\UploadPostSocialProvider;
 use App\Support\CurrentSite;
+use App\Support\Database\LegacyMigrationAdopter;
 use App\Support\Tenancy\ResetTenantOnJobBoundary;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Factory as Http;
@@ -29,6 +31,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 /**
  * Job Capture's container wiring — every vendor sits behind an interface so tests bind a mock and CI makes
@@ -97,6 +100,21 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // A database built before the schema was consolidated is bridged before `migrate` computes what is
+        // pending, so a deploy needs no extra command. No-op on a fresh or already-adopted database.
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
+            if ($event->command !== 'migrate') {
+                return;
+            }
+            $result = $this->app->make(LegacyMigrationAdopter::class)->adopt();
+            if ($result['status'] === 'refused') {
+                throw new RuntimeException($result['message']);
+            }
+            if ($result['status'] === 'adopted') {
+                $event->output->writeln("<info>{$result['message']}</info>");
+            }
+        });
+
         $this->app->make(Factory::class)->globalOptions([
             'timeout' => 15,
             'connect_timeout' => 5,

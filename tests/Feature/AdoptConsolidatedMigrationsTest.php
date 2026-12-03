@@ -1,12 +1,16 @@
 <?php
 
-use App\Console\Commands\AdoptConsolidatedMigrationsCommand;
+use App\Support\Database\LegacyMigrationAdopter;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 /** @return list<string> */
 function migrationList(string $name): array
 {
-    return (new ReflectionClassConstant(AdoptConsolidatedMigrationsCommand::class, $name))->getValue();
+    return (new ReflectionClassConstant(LegacyMigrationAdopter::class, $name))->getValue();
 }
 
 /** Rewrite the migrations table to look like a database built before the consolidation. */
@@ -60,4 +64,20 @@ test('dry run changes nothing', function () {
     $this->artisan('jobcapture:adopt-consolidated-migrations', ['--dry-run' => true])->assertSuccessful();
 
     expect(DB::table('migrations')->whereIn('migration', migrationList('CONSOLIDATED'))->count())->toBe(0);
+});
+
+test('it adopts on its own when migrate starts, so deploys need no extra command', function () {
+    simulateLegacyDatabase();
+
+    Event::dispatch(new CommandStarting('migrate', new ArrayInput([]), new BufferedOutput));
+
+    expect(array_diff(migrationList('CONSOLIDATED'), DB::table('migrations')->pluck('migration')->all()))->toBeEmpty();
+});
+
+test('migrate stops with a clear reason when the legacy history is partial', function () {
+    simulateLegacyDatabase();
+    DB::table('migrations')->where('migration', migrationList('LEGACY')[5])->delete();
+
+    expect(fn () => Event::dispatch(new CommandStarting('migrate', new ArrayInput([]), new BufferedOutput)))
+        ->toThrow(RuntimeException::class, 'Only part of the legacy history ran');
 });
