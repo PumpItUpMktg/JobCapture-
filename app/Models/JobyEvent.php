@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $lead_id
  * @property string|null $lead_status
  * @property array<string, mixed> $payload
- * @property string $outcome  imported | skipped | queued | ignored | duplicate | failed
+ * @property string $outcome imported | skipped | queued | ignored | duplicate | failed
  * @property string|null $note
  * @property string|null $job_id
  * @property Carbon $received_at

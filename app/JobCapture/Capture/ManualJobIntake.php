@@ -2,7 +2,6 @@
 
 namespace App\JobCapture\Capture;
 
-use App\Enums\JobSource;
 use App\Enums\JobStatus;
 use App\Integrations\Census\Geocoder;
 use App\JobCapture\Photos\JobPhotoStore;

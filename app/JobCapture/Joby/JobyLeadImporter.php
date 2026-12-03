@@ -3,6 +3,7 @@
 namespace App\JobCapture\Joby;
 
 use App\Enums\JobSource;
+use App\Integrations\Joby\JobyClient;
 use App\Integrations\Joby\JobyClientFactory;
 use App\JobCapture\Capture\CouldNotPlaceJobException;
 use App\JobCapture\Capture\ManualJobData;
@@ -94,7 +95,7 @@ final class JobyLeadImporter
     }
 
     /** @param  array<string, mixed>  $lead */
-    private function clientName(array $lead, \App\Integrations\Joby\JobyClient $client): string
+    private function clientName(array $lead, JobyClient $client): string
     {
         $name = trim(trim((string) ($lead['first_name'] ?? '')).' '.trim((string) ($lead['last_name'] ?? '')));
         if ($name === '' && isset($lead['client_id']) && (string) $lead['client_id'] !== '') {
@@ -163,7 +164,7 @@ final class JobyLeadImporter
      *
      * @return list<array{bytes: string, filename?: string}>
      */
-    private function photos(\App\Integrations\Joby\JobyClient $client, string $leadId): array
+    private function photos(JobyClient $client, string $leadId): array
     {
         $max = max(0, (int) config('jobcapture.joby.max_photos', 3));
         $out = [];

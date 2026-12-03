@@ -2,11 +2,13 @@
 
 namespace App\Integrations\Joby;
 
+use Tests\Support\FakeJobyClient;
+
 /**
  * The Joby CRM seam (api.joby.io/v1, Bearer API key, organization-scoped). Only what the intake needs: read a
  * lead, its files and comments, its client, the account's lead statuses, list leads by status / change
  * window, download a file by its short-lived link, and manage the webhook subscription. Tests bind
- * {@see \Tests\Support\FakeJobyClient}; production binds {@see HttpJobyClient} through {@see JobyClientFactory}.
+ * {@see FakeJobyClient}; production binds {@see HttpJobyClient} through {@see JobyClientFactory}.
  */
 interface JobyClient
 {
