@@ -16,7 +16,7 @@ interface SocialProvider
 {
     /**
      * The profiles connected in the provider for this site's business — the source of truth for channels
-     * ({@see ChannelSync}); nothing is typed into Launchpad.
+     * ({@see ChannelSync}); nothing is typed into Job Capture.
      *
      * @return list<SocialProfile>
      *

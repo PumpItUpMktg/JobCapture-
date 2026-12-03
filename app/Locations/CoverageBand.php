@@ -33,7 +33,7 @@ final class CoverageBand
     /** @return list<int> the configured ring steps (miles), ascending */
     public static function rings(): array
     {
-        $rings = array_map(intval(...), (array) config('launchpad.locations.proximity_rings', [5, 10, 15, 25]));
+        $rings = array_map(intval(...), (array) config('jobcapture.locations.proximity_rings', [5, 10, 15, 25]));
         $rings = array_values(array_unique(array_filter($rings, fn (int $r): bool => $r > 0)));
         sort($rings);
 
@@ -111,7 +111,7 @@ final class CoverageBand
     public static function autoSelect(?Location $location): array
     {
         if ($location === null || ! $location->isProximity()) {
-            return array_values(array_map(strval(...), (array) config('launchpad.drip.auto_select_tiers', ['major', 'large'])));
+            return array_values(array_map(strval(...), (array) config('jobcapture.drip.auto_select_tiers', ['major', 'large'])));
         }
 
         $chain = self::chain($location);

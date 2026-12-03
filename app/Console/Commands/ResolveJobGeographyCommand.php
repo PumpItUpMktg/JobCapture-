@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class ResolveJobGeographyCommand extends Command
 {
-    protected $signature = 'launchpad:resolve-job-geography {job? : Job id (resolve one)} {--all : resolve every job missing geography}';
+    protected $signature = 'jobcapture:resolve-job-geography {job? : Job id (resolve one)} {--all : resolve every job missing geography}';
 
     protected $description = 'Resolve captured jobs to city/county FIPS + store privacy jitter (§4 geography).';
 

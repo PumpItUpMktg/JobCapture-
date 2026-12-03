@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  * Onboards a tech as a first-class platform account (§5): a User (role=tech, no panel access, no console
  * capabilities) plus a capture {@see TechDevice} bound to it, the first login code, and — when an email is
  * on file — the capture invite auto-delivered ({@see TechInviteNotifier}). The User is the unified identity
- * — a Job Capture → Launchpad upgrade is then a role change, not a new account — while the device token
+ * — a Job Capture → Job Capture upgrade is then a role change, not a new account — while the device token
  * stays the tech's only sign-in (they never use email/password). Reused by the Capture Devices screen and
  * the Users & access hub.
  */

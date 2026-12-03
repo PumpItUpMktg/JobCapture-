@@ -10,7 +10,7 @@ use App\Operator\Controls\WordpressConnector;
 
 /**
  * Step 2's WordPress-prep phase. Connect + verify are real (the §9 verify-before-store
- * {@see WordpressConnector}); the companion-plugin install, Launchpad block-theme install, and
+ * {@see WordpressConnector}); the companion-plugin install, Job Capture block-theme install, and
  * cleanup are **clean stub seams** until the agent-driven install relay lands — same wire-or-stub
  * discipline as the rest of the guided flow. `prep()` runs the whole phase and reports each
  * step's status so the page can render the checklist and gate Continue on all-green. (Gutenberg
@@ -67,7 +67,7 @@ class WordpressPrep
         return true;
     }
 
-    /** Stub — installs + activates the Launchpad block theme via the agent (later relay). */
+    /** Stub — installs + activates the Job Capture block theme via the agent (later relay). */
     public function installTheme(Site $site): bool
     {
         return true;
@@ -85,7 +85,7 @@ class WordpressPrep
         return [
             'Connected & verified' => $ready,
             'Companion plugin installed' => $ready,
-            'Launchpad theme installed' => $ready,
+            'Job Capture theme installed' => $ready,
             'Cleaned up' => $ready,
         ];
     }

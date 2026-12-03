@@ -24,7 +24,7 @@ final class SocialComposer
         $service = $this->jobService($job);
         $town = $city?->name;
         $title = trim((string) $job->post_title) ?: trim(implode(' in ', array_filter([$service, $town])));
-        $excerpt = $this->excerpt((string) ($job->enhanced_description ?? $job->source_description ?? ''), (int) config('launchpad.social.excerpt_chars', 320));
+        $excerpt = $this->excerpt((string) ($job->enhanced_description ?? $job->source_description ?? ''), (int) config('jobcapture.social.excerpt_chars', 320));
         $rawLink = $job->publicUrl($site?->domain_url);
         $link = $rawLink !== null ? ShareLink::tag($rawLink, $network, $job->publicSlug(), $trigger->value) : null;
         $hashtags = $network->usesHashtags()

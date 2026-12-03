@@ -86,12 +86,12 @@ it('syncs every site (or one) from the console', function () {
     Service::factory()->create(['site_id' => $a->id, 'name' => 'Sump Pump']);
     Service::factory()->create(['site_id' => $b->id, 'name' => 'French Drain']);
 
-    $this->artisan('launchpad:sync-job-types', ['--site' => 'Beta Drains'])
+    $this->artisan('jobcapture:sync-job-types', ['--site' => 'Beta Drains'])
         ->expectsOutputToContain('Beta Drains')
         ->assertSuccessful();
     expect(JobType::withoutGlobalScopes()->where('site_id', $b->id)->count())->toBe(1)
         ->and(JobType::withoutGlobalScopes()->where('site_id', $a->id)->count())->toBe(0);
 
-    $this->artisan('launchpad:sync-job-types')->assertSuccessful();
+    $this->artisan('jobcapture:sync-job-types')->assertSuccessful();
     expect(JobType::withoutGlobalScopes()->where('site_id', $a->id)->count())->toBe(1);
 });

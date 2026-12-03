@@ -1,7 +1,7 @@
 {
     "name": "pumpitupmktg/jobcapture",
     "type": "project",
-    "description": "Job Capture \u2014 field-tech job capture \u2192 AI write-up \u2192 review \u2192 publish to the customer's own WordPress (PIG Jobs plugin) \u2192 GBP/Facebook share. Multi-tenant, standalone.",
+    "description": "Job Capture \u2014 field-tech job capture \u2192 AI write-up \u2192 review \u2192 publish to the customer's own WordPress (JobCapture plugin) \u2192 GBP/Facebook share. Multi-tenant, standalone.",
     "license": "proprietary",
     "require": {
         "php": "^8.3",

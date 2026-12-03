@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('accounts', function (Blueprint $table) {
-            // §7c white-label: the client panel is branded per Account — Launchpad
+            // §7c white-label: the client panel is branded per Account — Job Capture
             // is invisible, the client sees the agency's brand.
             $table->string('brand_name')->nullable();
             $table->string('logo_url')->nullable();

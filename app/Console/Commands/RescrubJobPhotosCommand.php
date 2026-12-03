@@ -21,7 +21,7 @@ use Illuminate\Console\Command;
  */
 class RescrubJobPhotosCommand extends Command
 {
-    protected $signature = 'launchpad:rescrub-job-photos
+    protected $signature = 'jobcapture:rescrub-job-photos
         {--site= : Limit to one site id or brand name}
         {--execute : Rewrite the photos (default: report-only — changes nothing)}';
 

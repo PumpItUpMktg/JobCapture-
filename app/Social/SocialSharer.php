@@ -86,7 +86,7 @@ final class SocialSharer
 
             return;
         }
-        $staleDays = (int) config('launchpad.social.stale_after_days', 7);
+        $staleDays = (int) config('jobcapture.social.stale_after_days', 7);
         if ($post->trigger === SocialTrigger::JobPublished && $staleDays > 0 && $post->created_at->lt(Carbon::now()->subDays($staleDays))) {
             $post->forceFill(['status' => SocialPostStatus::Skipped, 'error' => "stale: queued {$post->created_at->diffInDays(Carbon::now())} days ago, not posted"])->save();
 
@@ -126,7 +126,7 @@ final class SocialSharer
     /** @return Collection<int, SocialChannel> */
     private function channels(string $siteId): Collection
     {
-        if (! (bool) config('launchpad.social.enabled', true)) {
+        if (! (bool) config('jobcapture.social.enabled', true)) {
             return new Collection;
         }
 
@@ -151,11 +151,11 @@ final class SocialSharer
             // and no share of this post on this channel inside the cooldown.
             SocialTrigger::PostRefreshed, SocialTrigger::Momentum => ! (clone $rows)
                 ->whereIn('status', [SocialPostStatus::Queued->value, SocialPostStatus::Sent->value])
-                ->where('created_at', '>=', Carbon::now()->subDays((int) config('launchpad.social.reshare_cooldown_days', 60)))
+                ->where('created_at', '>=', Carbon::now()->subDays((int) config('jobcapture.social.reshare_cooldown_days', 60)))
                 ->exists(),
             SocialTrigger::Weather => ! (clone $rows)
                 ->whereIn('status', [SocialPostStatus::Queued->value, SocialPostStatus::Sent->value])
-                ->where('created_at', '>=', Carbon::now()->subDays((int) config('launchpad.social.weather.cooldown_days', 30)))
+                ->where('created_at', '>=', Carbon::now()->subDays((int) config('jobcapture.social.weather.cooldown_days', 30)))
                 ->exists(),
             SocialTrigger::Manual, SocialTrigger::Planned => true,
         };
@@ -214,11 +214,11 @@ final class SocialSharer
                 ->whereBetween('scheduled_for', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
                 ->count();
             if ($count < $cap) {
-                return $d === 0 ? $now : $day->copy()->startOfDay()->setHour((int) config('launchpad.social.slot_hour', 14));
+                return $d === 0 ? $now : $day->copy()->startOfDay()->setHour((int) config('jobcapture.social.slot_hour', 14));
             }
         }
 
-        return $now->copy()->addDays(30)->startOfDay()->setHour((int) config('launchpad.social.slot_hour', 14));
+        return $now->copy()->addDays(30)->startOfDay()->setHour((int) config('jobcapture.social.slot_hour', 14));
     }
 
     /** The networks a site has enabled — for the boards' "shares to" line. @return list<SocialNetwork> */

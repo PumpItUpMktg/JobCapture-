@@ -12,9 +12,9 @@ use App\Onboarding\WordpressPrep;
 
 /**
  * The standalone Job Capture onboarding path — stands up a client who only runs the field-tech capture →
- * WordPress publish loop, without the full Launchpad intake. It deliberately REUSES the shared pieces so a
+ * WordPress publish loop, without the full Job Capture intake. It deliberately REUSES the shared pieces so a
  * later upgrade is a flag flip, not a rebuild: {@see WordpressPrep} is the same verified WP-connection
- * process Launchpad's guided flow uses, and {@see TechProvisioner} is the same tech identity + invite path.
+ * process Job Capture's guided flow uses, and {@see TechProvisioner} is the same tech identity + invite path.
  *
  * The only Job-Capture-specific bits are the plan stamp ({@see ProductPlan::JobCapture}) and activating on a
  * connected WordPress — a Job Capture tenant needs no services / silos / plan to publish jobs, so it goes

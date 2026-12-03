@@ -70,7 +70,7 @@ final class JobMetaBlobAssembler
                 ->first(fn (CoverageArea $a): bool => mb_strtolower(trim((string) $a->name)) === $key);
         }
 
-        // The town's curated local sources (label + https url), at most three — what Launchpad's
+        // The town's curated local sources (label + https url), at most three — what Job Capture's
         // TownSourceResolver::forPage returned; inlined here so the job blob needs no location-page code.
         if ($area === null || ! is_array($area->local_sources)) {
             return [];

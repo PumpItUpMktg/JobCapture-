@@ -31,7 +31,7 @@
             <div class="jc-card">
                 <span class="jc-step">Step 1 of 4</span>
                 <h3>New Job Capture client</h3>
-                <p class="jc-sub">Stand up a standalone Job Capture client. They’ll get the same WordPress connection a full Launchpad tenant uses, so upgrading later is just turning on features.</p>
+                <p class="jc-sub">Stand up a standalone Job Capture client. They’ll get the same WordPress connection a full Job Capture tenant uses, so upgrading later is just turning on features.</p>
                 <div class="jc-row">
                     <div class="jc-field"><label>Business name</label><input type="text" wire:model="newBrandName" placeholder="Ace Plumbing"></div>
                     <div class="jc-field"><label>Account name (optional)</label><input type="text" wire:model="newAccountName" placeholder="defaults to business name"></div>
@@ -55,7 +55,7 @@
             <div class="jc-card {{ $connected ? 'done' : '' }}">
                 <span class="jc-step">Step 2 of 4</span>
                 <h3>Connect WordPress</h3>
-                <p class="jc-sub">The same verified connection Launchpad uses — jobs publish through it.</p>
+                <p class="jc-sub">The same verified connection Job Capture uses — jobs publish through it.</p>
                 @unless ($connected)
                     <div class="jc-row">
                         <div class="jc-field"><label>Site URL</label><input type="url" wire:model="baseUrl" placeholder="https://aceplumbing.com"></div>

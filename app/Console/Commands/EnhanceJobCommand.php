@@ -16,7 +16,7 @@ use Throwable;
  */
 class EnhanceJobCommand extends Command
 {
-    protected $signature = 'launchpad:enhance-job {job : Job id}';
+    protected $signature = 'jobcapture:enhance-job {job : Job id}';
 
     protected $description = 'Enhance a captured job into an SEO write-up + title + meta + photo alt text (§7).';
 

@@ -1,15 +1,15 @@
 <?php
 /**
- * The two render paths — the `[pig_jobs]` shortcode and the server-rendered `launchpad/pig-jobs` block —
+ * The two render paths — the `[jobcapture]` shortcode and the server-rendered `jobcapture/jobs` block —
  * plus the single-job Leaflet map. With no city/service argument, the shortcode auto-scopes to the current
  * page's tagged city/service (set via the {@see Metabox}), since a standalone site has no Location/Service
  * records to infer from. The map draws a 1-mile radius circle over the JITTERED point (the true address is
  * never sent), keyless via Leaflet + OpenStreetMap.
  *
- * @package PIG\Jobs
+ * @package JobCapture\Plugin
  */
 
-namespace PIG\Jobs;
+namespace JobCapture\Plugin;
 
 use WP_Query;
 
@@ -23,7 +23,7 @@ final class Render
 
     public function register(): void
     {
-        add_shortcode('pig_jobs', [$this, 'shortcode']);
+        add_shortcode('jobcapture', [$this, 'shortcode']);
         add_action('init', [$this, 'register_block']);
         add_filter('the_content', [$this, 'append_single_map']);
     }
@@ -34,7 +34,7 @@ final class Render
             return;
         }
 
-        register_block_type('launchpad/pig-jobs', [
+        register_block_type('jobcapture/jobs', [
             'api_version' => 2,
             'render_callback' => [$this, 'render_block'],
             'attributes' => [
@@ -62,7 +62,7 @@ final class Render
      */
     public function shortcode($atts): string
     {
-        $atts = shortcode_atts(['city' => '', 'service' => '', 'count' => 12], is_array($atts) ? $atts : [], 'pig_jobs');
+        $atts = shortcode_atts(['city' => '', 'service' => '', 'count' => 12], is_array($atts) ? $atts : [], 'jobcapture');
 
         return $this->render($atts);
     }
@@ -96,7 +96,7 @@ final class Render
         $query = new WP_Query($args);
 
         ob_start();
-        $template = PIGJOBS_DIR . 'templates/jobs-grid.php';
+        $template = JOBCAPTURE_DIR . 'templates/jobs-grid.php';
         if (is_readable($template)) {
             include $template;
         }
@@ -143,7 +143,7 @@ final class Render
         }
 
         $this->enqueue_leaflet();
-        $id = 'pig-job-map-' . (int) get_the_ID();
+        $id = 'jc-job-map-' . (int) get_the_ID();
 
         // Radius (1 mile) is deliberately larger than the 0.5-mile jitter, so the true address always sits
         // comfortably inside the circle rather than near its edge.
@@ -154,7 +154,7 @@ final class Render
             $lng
         );
 
-        return $content . sprintf('<div id="%s" class="pig-job-map" style="height:320px;border-radius:12px;overflow:hidden;margin:1.5rem 0;"></div>', esc_attr($id)) . $script;
+        return $content . sprintf('<div id="%s" class="jc-job-map" style="height:320px;border-radius:12px;overflow:hidden;margin:1.5rem 0;"></div>', esc_attr($id)) . $script;
     }
 
     private function enqueue_leaflet(): void

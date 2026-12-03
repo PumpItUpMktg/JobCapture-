@@ -1,18 +1,18 @@
 <?php
 /**
  * Bootstrap: wires the CPT, the REST receiver, rendering, and the page-tagging metabox onto WordPress
- * hooks. Self-contained — no dependency on the Launchpad companion plugin.
+ * hooks. Self-contained — no dependency on the Job Capture plugin.
  *
  * Coexistence: if the FULL companion plugin is also active on the site, this standalone plugin stands down
- * entirely — the companion owns the `pig_job` CPT, the `launchpad/v1/job` route, and the render paths.
+ * entirely — the companion owns the `jc_job` CPT, the `jobcapture/v1/job` route, and the render paths.
  * Running both otherwise double-registers the same CPT and REST route with DIFFERENT permission gates
- * (companion: `lp_manage_content`; this plugin historically: `edit_posts`), which can 403 a valid service-
+ * (companion: `jc_manage_jobs`; this plugin historically: `edit_posts`), which can 403 a valid service-
  * user Application Password on `/job`. Standing down keeps a single, consistent receiver.
  *
- * @package PIG\Jobs
+ * @package JobCapture\Plugin
  */
 
-namespace PIG\Jobs;
+namespace JobCapture\Plugin;
 
 if (! defined('ABSPATH')) {
     exit;
@@ -31,10 +31,10 @@ final class Plugin
         return self::$instance;
     }
 
-    /** True when the full Launchpad companion plugin is present — it owns Job Capture, so we defer to it. */
+    /** True when the full Job Capture plugin is present — it owns Job Capture, so we defer to it. */
     public static function companion_active(): bool
     {
-        return defined('LPC_VERSION') || class_exists('Launchpad\\Companion\\Content\\JobCpt');
+        return false;   // JobCapture is the only plugin that owns the jc_job post type — no companion to defer to
     }
 
     public function boot(): void
@@ -59,9 +59,9 @@ final class Plugin
     /** Run install() once after a version change (a plugin update never fires the activation hook). */
     public static function maybe_upgrade(): void
     {
-        if (get_option('pigjobs_version') !== PIGJOBS_VERSION) {
+        if (get_option('jobcapture_version') !== JOBCAPTURE_VERSION) {
             ServiceUser::install();
-            update_option('pigjobs_version', PIGJOBS_VERSION);
+            update_option('jobcapture_version', JOBCAPTURE_VERSION);
         }
     }
 
@@ -74,7 +74,7 @@ final class Plugin
     {
         if (! self::companion_active()) {
             ServiceUser::install();
-            update_option('pigjobs_version', PIGJOBS_VERSION);
+            update_option('jobcapture_version', JOBCAPTURE_VERSION);
             Cpt::register();
         }
 

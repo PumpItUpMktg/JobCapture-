@@ -12,7 +12,7 @@ use Throwable;
 /** Pull the posting provider's connected profiles into each site's channels, matching GBP profiles to locations. */
 class SyncSocialChannelsCommand extends Command
 {
-    protected $signature = 'launchpad:sync-social-channels {site? : A site (id, brand, or domain)} {--all : Every site}';
+    protected $signature = 'jobcapture:sync-social-channels {site? : A site (id, brand, or domain)} {--all : Every site}';
 
     protected $description = 'Sync social channels from the posting provider (GBP profiles matched to locations)';
 

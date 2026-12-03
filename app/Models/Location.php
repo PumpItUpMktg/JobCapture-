@@ -141,8 +141,8 @@ class Location extends Model
         }
 
         return GeoGridGeometry::spacingForRadius(
-            (float) config('launchpad.geo_grid.radius_miles', 10),
-            (int) config('launchpad.geo_grid.grid_size', 7),
+            (float) config('jobcapture.geo_grid.radius_miles', 10),
+            (int) config('jobcapture.geo_grid.grid_size', 7),
         );
     }
 
