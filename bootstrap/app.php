@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The capture API is a token-authenticated, cookieless PWA surface — CSRF does not apply.
         $middleware->validateCsrfTokens(except: [
             'capture/api/*',
+            'integrations/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -28,6 +29,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // read, not a redirect to an HTML page (fetch follows it, sees 200, and the phone would count a
         // rejected job as uploaded and drop it from its queue).
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*', 'capture/api/*'),
+            fn (Request $request) => $request->is('api/*', 'capture/api/*', 'integrations/*'),
         );
     })->create();

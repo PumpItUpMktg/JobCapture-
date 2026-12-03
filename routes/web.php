@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\JobCapture\CaptureController;
 use App\Http\Controllers\JobCapture\CapturePageController;
+use App\Http\Controllers\JobCapture\JobyWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
@@ -25,3 +26,6 @@ Route::prefix('capture/api')->group(function (): void {
         Route::post('jobs', [CaptureController::class, 'store']);
     });
 });
+
+// Joby's signed webhook deliveries for one tenant (HMAC checked against the subscription secret; fails closed).
+Route::post('integrations/joby/{site}', JobyWebhookController::class)->name('integrations.joby');

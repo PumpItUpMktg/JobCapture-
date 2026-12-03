@@ -17,4 +17,5 @@ enum ConnectionProvider: string
     case Fal = 'fal';
     case Anthropic = 'anthropic';
     case WpAppPassword = 'wp_app_password';
+    case Joby = 'joby';
 }
