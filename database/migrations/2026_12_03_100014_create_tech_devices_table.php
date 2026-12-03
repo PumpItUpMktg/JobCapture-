@@ -5,11 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Job Capture §5 — the tech's capture device. A tech authenticates the PWA with a magic link / 6-digit
- * code and receives a LONG-LIVED device token (no WordPress account, no password): tech churn is one
- * revoked token. Site-scoped — a device belongs to one tenant's crew. Only hashes are stored: the login
- * code (`login_code_hash`, short-lived) and the device token (`token_hash`, revoked via `revoked_at`),
- * never the plaintext. `last_active_at` is the liveness signal.
+ * JobCapture schema, consolidated (Dec 2026): one create per table, in dependency order. Columns were carried
+ * over from the Launchpad migrations this app was extracted from; nothing here has shipped to a tenant yet.
  */
 return new class extends Migration
 {
@@ -21,12 +18,13 @@ return new class extends Migration
             $table->string('name');
             $table->string('phone')->nullable();
             $table->string('email')->nullable();
-            $table->string('token_hash')->nullable()->index();   // sha256 of the long-lived device token
-            $table->string('login_code_hash')->nullable();        // sha256 of the 6-digit login code
+            $table->string('token_hash')->nullable()->index();
+            $table->string('login_code_hash')->nullable();
             $table->timestamp('login_code_expires_at')->nullable();
             $table->timestamp('last_active_at')->nullable();
             $table->timestamp('revoked_at')->nullable();
             $table->timestamps();
+            $table->foreignUlid('user_id')->nullable()->constrained()->nullOnDelete();
         });
     }
 
