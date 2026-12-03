@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    @php $site = $this->site; $checklist = $this->checklist; $connected = $this->connected; @endphp
+    @php $site = $this->site; $checklist = $this->checklist; $connected = $this->connected; $joby = $this->joby; $jobTypes = $this->jobTypes; @endphp
 
     <style>
         .jc-wrap { display:flex; flex-direction:column; gap:18px; max-width:820px; }
@@ -23,6 +23,9 @@
         .jc-badge { font-size:11px; font-weight:700; padding:2px 9px; border-radius:99px; background:rgba(79,70,229,.14); color:#4f46e5; }
         .jc-issued { border:1px solid rgba(22,163,74,.5); background:rgba(22,163,74,.08); border-radius:10px; padding:14px; }
         .jc-issued .code { font-size:26px; font-weight:800; letter-spacing:.16em; color:#15803d; }
+        .jc-field select { border:1px solid rgba(148,163,184,.4); border-radius:8px; padding:9px 11px; font-size:13px; background:transparent; color:inherit; min-width:190px; }
+        .jc-map { display:grid; grid-template-columns: 1fr 1fr; gap:6px 14px; align-items:center; font-size:12.5px; }
+        .jc-map input { border:1px solid rgba(148,163,184,.4); border-radius:8px; padding:6px 9px; font-size:12.5px; background:transparent; color:inherit; width:100%; }
         .jc-issued input { width:100%; border:1px solid rgba(148,163,184,.4); border-radius:8px; padding:8px 10px; font-size:12.5px; background:#fff; color:#0f172a; }
     </style>
 
@@ -69,6 +72,51 @@
                         @foreach ($checklist as $label => $ok)
                             <div class="{{ $ok ? 'ok' : 'no' }}">{{ $ok ? '✓' : '○' }} {{ $label }}</div>
                         @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="jc-card {{ $joby && $joby['connected'] && $joby['webhook_id'] ? 'done' : '' }}">
+                <span class="jc-step">Optional · Joby CRM</span>
+                <h3>Connect Joby</h3>
+                <p class="jc-sub">A lead moving into the client’s “job done” status arrives here as a captured job — customer, address, job type, the tech’s notes and photos — ready for review. The key is verified before it is stored and never shown again.</p>
+                @if ($joby && ! $joby['connected'])
+                    <div class="jc-row">
+                        <div class="jc-field" style="flex:1;"><label>Joby API key (scopes: leads, files, clients, webhooks, settings — read)</label><input type="password" wire:model="jobyApiKey" placeholder="joby_live_…" style="min-width:320px;"></div>
+                        <button class="jc-btn" wire:click="connectJoby">Connect &amp; verify</button>
+                    </div>
+                @elseif ($joby)
+                    <div class="jc-check">
+                        <div class="ok">✓ Connected &amp; verified</div>
+                        <div class="{{ $joby['completed_status'] ? 'ok' : 'no' }}">{{ $joby['completed_status'] ? '✓' : '○' }} Completed status{{ $joby['completed_status'] ? ': '.$joby['completed_status'] : ' — pick below' }}</div>
+                        <div class="{{ $joby['webhook_id'] ? 'ok' : 'no' }}">{{ $joby['webhook_id'] ? '✓' : '○' }} Webhook {{ $joby['webhook_id'] ? 'subscribed ('.$joby['webhook_id'].')' : 'not subscribed' }}</div>
+                        @if ($joby['last_event'])<div>Last delivery: {{ $joby['last_event'] }} · {{ $joby['imported'] }} imported</div>@endif
+                    </div>
+                    <div class="jc-row">
+                        <div class="jc-field"><label>Lead status that means the job is done</label>
+                            @if (count($joby['statuses']) > 0)
+                                <select wire:model="jobyCompletedStatus"><option value="">— pick —</option>@foreach ($joby['statuses'] as $name)<option value="{{ $name }}">{{ $name }}</option>@endforeach</select>
+                            @else
+                                <input type="text" wire:model="jobyCompletedStatus" placeholder="Completed">
+                            @endif
+                        </div>
+                        <button class="jc-btn ghost" wire:click="saveJobySettings">Save</button>
+                        <button class="jc-btn ghost" wire:click="subscribeJoby">{{ $joby['webhook_id'] ? 'Re-subscribe webhook' : 'Subscribe webhook' }}</button>
+                        @if ($joby['webhook_id'])<button class="jc-btn ghost" wire:click="testJoby">Test</button>@endif
+                        @if ($joby['completed_status'])<button class="jc-btn ghost" wire:click="importJobyNow">Import last 30 days</button>@endif
+                    </div>
+                    @if (count($jobTypes) > 0)
+                        <p class="jc-sub">Map Joby’s job-type names to this client’s job types (an unmapped name still comes through as the label).</p>
+                        <div class="jc-map">
+                            @foreach ($jobTypes as $type)
+                                <div>{{ $type['label'] }}</div>
+                                <input type="text" wire:model="jobyTypeMap.{{ $type['id'] }}" placeholder="Joby job type name">
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="jc-row">
+                        <div class="jc-field" style="flex:1;"><label>Replace the API key</label><input type="password" wire:model="jobyApiKey" placeholder="joby_live_…" style="min-width:320px;"></div>
+                        <button class="jc-btn ghost" wire:click="connectJoby">Verify &amp; replace</button>
                     </div>
                 @endif
             </div>

@@ -34,4 +34,10 @@ this schema with the blocks that touched other tables removed; Pest bootstrap + 
    activate), Jobs board + review, Published, Connections (WordPress, social profile, Joby), Techs.
 3. ✅ Migrations written fresh for this schema: one `create_*` per table in dependency order (Dec 3, 2026), no Launchpad history.
 4. ✅ `jobcapture` 0.3.0: `jobcapture/v1/status` + `/auth-check`, so connect-and-verify passes on a site with only this plugin.
-5. Joby intake: signed webhook + importer + backfill command.
+5. ✅ Joby intake (`app/Integrations/Joby`, `app/JobCapture/Joby`): connect verify-before-store (`GET /lead_statuses`
+   proves the key), settings on the `joby` Connection (completed status, webhook id + secret, job-type map), a
+   signed webhook (`POST /integrations/joby/{site}`, HMAC-SHA256, fails closed, `joby_events` ledger, duplicate
+   deliveries answered from it), `JobyLeadImporter` through `ManualJobIntake` (idempotent on `joby:<lead id>`,
+   image files only, lead notes + tech comments, never `notes_internal`), `jobcapture:import-joby` report-first
+   backfill + the daily `import-joby-all` safety net. Setup's optional Joby card drives it; a review card shows
+   "from Joby". Not yet: CompanyCam photos, Joby task/invoice events, a per-tenant "pause imports".
