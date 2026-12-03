@@ -32,6 +32,6 @@ this schema with the blocks that touched other tables removed; Pest bootstrap + 
    TenantStorage; nothing else.
 2. One Filament panel (`/admin`): tenant switcher, Setup (onboard client → connect WordPress → add tech →
    activate), Jobs board + review, Published, Connections (WordPress, social profile, Joby), Techs.
-3. Migrations written fresh for this schema (no Launchpad history).
+3. ✅ Migrations written fresh for this schema: one `create_*` per table in dependency order (Dec 3, 2026), no Launchpad history.
 4. ✅ `jobcapture` 0.3.0: `jobcapture/v1/status` + `/auth-check`, so connect-and-verify passes on a site with only this plugin.
 5. Joby intake: signed webhook + importer + backfill command.
