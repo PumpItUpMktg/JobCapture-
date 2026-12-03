@@ -157,7 +157,7 @@ class JobCaptureSetup extends Page
             'completed_status' => $settings->completedStatus,
             'webhook_id' => $settings->webhookId,
             'statuses' => $statuses,
-            'last_event' => $last === null ? null : $last->event.' · '.$last->outcome.' · '.$last->received_at?->diffForHumans(),
+            'last_event' => $last === null ? null : $last->event.' · '.$last->outcome.' · '.$last->received_at->diffForHumans(),
             'imported' => JobyEvent::withoutGlobalScope(SiteScope::class)->where('site_id', $site->id)->where('outcome', 'imported')->count(),
         ];
     }
@@ -287,7 +287,7 @@ class JobCaptureSetup extends Page
     {
         $site = $this->site;
         $settings = $site === null ? null : JobySettings::forSite($site);
-        $this->jobyCompletedStatus = $settings?->completedStatus ?? '';
+        $this->jobyCompletedStatus = $settings === null ? '' : ($settings->completedStatus ?? '');
         $byId = $settings === null ? [] : array_flip($settings->jobTypeMap);   // our id → joby name
         $this->jobyTypeMap = [];
         foreach ($this->jobTypes as $type) {
