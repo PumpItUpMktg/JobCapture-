@@ -252,6 +252,7 @@ it('skips a lead that is not completed unless forced, and fails cleanly on a mis
 });
 
 it('runs the queued import and stamps the outcome on the event', function () {
+    Queue::fake();
     Storage::fake(TenantStorage::DISK);
     jobyGeocoderAt(40.13, -75.51);
     $fake = jobyFake();
@@ -267,6 +268,7 @@ it('runs the queued import and stamps the outcome on the event', function () {
 });
 
 it('reports before it imports from the command, then imports with --execute', function () {
+    Queue::fake();
     Storage::fake(TenantStorage::DISK);
     jobyGeocoderAt(40.13, -75.51);
     $fake = jobyFake();
