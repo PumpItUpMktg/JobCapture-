@@ -6,14 +6,11 @@ use App\Enums\GeoApplicability;
 use App\Enums\ServicePageTreatment;
 use App\Enums\ServiceSiloRole;
 use App\Models\Concerns\BelongsToSite;
-use App\Models\Scopes\SiteScope;
-use App\Support\CurrentSite;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -41,33 +38,6 @@ class Service extends Model
     use BelongsToSite, HasFactory, HasUlids;
 
     protected $guarded = [];
-
-    /**
-     * Seed a new service's referral_mode from the tenant's default (ConversionConfig.referral_default) —
-     * the single point EVERY service-creation path (intake collector, interview extractor, the Gathering
-     * ServicesStep, and the ServiceResource create) flows through. It seeds ONLY when the caller didn't set
-     * referral_mode explicitly, so the per-service flag stays authoritative, and it fires on `creating`
-     * only, so changing the tenant default never retroactively alters an existing service.
-     */
-    protected static function booted(): void
-    {
-        static::creating(function (self $service): void {
-            if (array_key_exists('referral_mode', $service->getAttributes())) {
-                return; // explicit value wins — never override a caller's choice
-            }
-
-            $siteId = $service->site_id ?: CurrentSite::id();
-            if ($siteId !== null && ConversionConfig::withoutGlobalScope(SiteScope::class)->where('site_id', $siteId)->value('referral_default')) {
-                $service->referral_mode = true;
-            }
-        });
-    }
-
-    /** @return HasMany<ServiceProblem, $this> */
-    public function problems(): HasMany
-    {
-        return $this->hasMany(ServiceProblem::class);
-    }
 
     /**
      * The parent service this is grouped under (null = top-level). Deferred-FK / self-ref: resolved at
@@ -113,47 +83,6 @@ class Service extends Model
         return $this->parent_service_id === null;
     }
 
-    /** @return BelongsToMany<Silo, $this> */
-    public function silos(): BelongsToMany
-    {
-        return $this->belongsToMany(Silo::class, 'silo_service');
-    }
-
-    /**
-     * The demand-derived structure home — the keyword cluster (≈ silo) this service maps onto, assigned
-     * by service→cluster matching at derivation (keyword-first). Null before derivation runs.
-     *
-     * @return BelongsTo<KeywordCluster, $this>
-     */
-    public function structureHome(): BelongsTo
-    {
-        return $this->belongsTo(KeywordCluster::class, 'structure_home_cluster_id');
-    }
-
-    /** @return BelongsToMany<Market, $this> */
-    public function markets(): BelongsToMany
-    {
-        return $this->belongsToMany(Market::class, 'market_service');
-    }
-
-    /** @return BelongsToMany<ProofItem, $this> */
-    public function proofItems(): BelongsToMany
-    {
-        return $this->belongsToMany(ProofItem::class, 'proof_item_service');
-    }
-
-    /** @return BelongsToMany<Offer, $this> */
-    public function offers(): BelongsToMany
-    {
-        return $this->belongsToMany(Offer::class, 'offer_service');
-    }
-
-    /** @return BelongsToMany<MediaAsset, $this> */
-    public function mediaAssets(): BelongsToMany
-    {
-        return $this->belongsToMany(MediaAsset::class, 'media_asset_service');
-    }
-
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -176,23 +105,5 @@ class Service extends Model
             'warranty_applicable' => 'boolean',
             'referral_mode' => 'boolean',
         ];
-    }
-
-    /**
-     * A "thin" service has no page-body enrichment: none of the four record fields that drive a spoke
-     * page's mid-page sections — symptoms (Signs you need this), scope_items (What's included),
-     * process_steps (What to expect), cost_factors (What it costs). A spoke page for a thin service
-     * renders only its hero + intro + FAQ, so those sections omit and the page reads sparse. The single
-     * source of truth for the "needs enrichment" flag (pages board + review queue) and the readiness chip.
-     */
-    public function isThin(): bool
-    {
-        foreach (['symptoms', 'scope_items', 'process_steps', 'cost_factors'] as $field) {
-            if (is_array($this->{$field}) && $this->{$field} !== []) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

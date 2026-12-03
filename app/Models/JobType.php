@@ -8,7 +8,6 @@ use Database\Factories\JobTypeFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A tenant's pickable job type (§3) — site-scoped vocabulary. `silo`-sourced types are derived from the
@@ -37,14 +36,5 @@ class JobType extends Model
         return [
             'source' => JobTypeSource::class,
         ];
-    }
-
-    /** The originating silo — a soft reference (not a DB FK), null for native types or after a silo rebuild.
-     *
-     * @return BelongsTo<Silo, $this>
-     */
-    public function silo(): BelongsTo
-    {
-        return $this->belongsTo(Silo::class);
     }
 }

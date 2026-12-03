@@ -2,13 +2,10 @@
 
 namespace App\Social;
 
-use App\Enums\RenderStatus;
 use App\Enums\SocialNetwork;
 use App\Enums\SocialTrigger;
 use App\JobCapture\Photos\PhotoUrl;
-use App\Models\Content;
 use App\Models\Job;
-use App\Support\PublicUrl;
 
 /**
  * Composes a share deterministically from what the engine already wrote — no model call. A job becomes
@@ -43,66 +40,6 @@ final class SocialComposer
         $photo = $this->jobPhoto($job);
 
         return $this->assemble(implode("\n\n", $lines), $hashtags, $photo, $link, $network, 'See the job');
-    }
-
-    /**
-     * @param  string|null  $lead  an opening line a rule or the planner puts first (the storm line, a spotlight town)
-     * @param  string|null  $linkTo  a page to send the click to instead of the post (the spotlight town's page);
-     *                               GBP has one button, so this replaces the post link there
-     */
-    public function post(Content $post, SocialNetwork $network, SocialTrigger $trigger, ?string $lead = null, ?string $linkTo = null): SocialCopy
-    {
-        $site = $post->site;
-        $meta = is_array($post->meta) ? $post->meta : [];
-        $mark = is_array($meta['question_refresh'] ?? null) ? $meta['question_refresh'] : [];
-        $answer = trim((string) ($mark['answer'] ?? ''));
-        $seo = is_array($meta['seo'] ?? null) ? $meta['seo'] : [];
-        $description = trim((string) ($seo['meta_description'] ?? $meta['description'] ?? ''));
-        $question = trim((string) ($mark['question'] ?? ''));
-        $value = $answer !== '' ? $answer : ($description !== '' ? $description : $this->excerpt((string) $post->body, (int) config('launchpad.social.excerpt_chars', 320)));
-        $title = trim((string) $post->title);
-        $rawLink = $linkTo !== null && trim($linkTo) !== '' ? trim($linkTo) : PublicUrl::forContent($site?->domain_url, $post);
-        $link = $rawLink !== null ? ShareLink::tag($rawLink, $network, (string) $post->slug, $trigger->value) : null;
-        $hashtags = $network->usesHashtags() ? Hashtags::from([$post->silo?->name, $site?->brand_name]) : [];
-        $lines = array_filter([
-            $title,
-            $value,
-        ]);
-        // A question's own phrasing leads when we have one ("how much does a sump pump cost?"), then the
-        // title, then the direct answer — the answer is the value, the link is the click.
-        if ($question !== '') {
-            $lines = array_filter([ucfirst(rtrim($question, '?')).'?', $value, $title !== '' ? "Full answer: {$title}" : null]);
-        }
-        // A rule's own opening line (the rain rule's storm line) goes first.
-        if ($lead !== null && trim($lead) !== '') {
-            array_unshift($lines, trim($lead));
-        }
-
-        return $this->assemble(implode("\n\n", $lines), $hashtags, $this->postImage($post), $link, $network, $linkTo !== null ? 'Learn more' : 'Read the answer');
-    }
-
-    /**
-     * The GBP Q&A pair for a question post — the mined question as the owner-posted question, a short
-     * answer + the link as the owner's answer. Copied by hand from the Shares panel until the Q&A API lands.
-     *
-     * @return array{question: string, answer: string}|null
-     */
-    public function gbpQa(Content $post): ?array
-    {
-        $meta = is_array($post->meta) ? $post->meta : [];
-        $mark = is_array($meta['question_refresh'] ?? null) ? $meta['question_refresh'] : [];
-        $question = trim((string) ($mark['question'] ?? ''));
-        $answer = trim((string) ($mark['answer'] ?? ''));
-        if ($question === '' || $answer === '') {
-            return null;
-        }
-        $link = PublicUrl::forContent($post->site?->domain_url, $post);
-        $link = $link !== null ? ShareLink::tag($link, SocialNetwork::Gbp, (string) $post->slug, 'qa') : null;
-
-        return [
-            'question' => ucfirst(rtrim($question, '?')).'?',
-            'answer' => $this->cut($answer, 900, '').($link !== null ? "\n\nMore: {$link}" : ''),
-        ];
     }
 
     /** @param  list<string>  $hashtags */
@@ -154,14 +91,6 @@ final class SocialComposer
         return rtrim($space !== false ? mb_substr($slice, 0, $space) : $slice).$ellipsis;
     }
 
-    /** Plain text, first sentences up to the cap. */
-    private function excerpt(string $html, int $max): string
-    {
-        $text = trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('/<\/(p|h[1-6]|li|div)>/i', ' ', $html) ?? ''), ENT_QUOTES | ENT_HTML5)));
-
-        return $this->cut($text, $max, '…');
-    }
-
     private function jobService(Job $job): ?string
     {
         $label = $job->jobTypes->first()?->label;
@@ -179,17 +108,11 @@ final class SocialComposer
         return $url !== '' ? $url : null;
     }
 
-    private function postImage(Content $post): ?string
+    /** Plain text, first sentences up to the cap. */
+    private function excerpt(string $html, int $max): string
     {
-        foreach ($post->renderJobs as $render) {
-            if ($render->status === RenderStatus::Succeeded) {
-                $object = $render->toImageObject();
-                if (is_array($object) && isset($object['url'])) {
-                    return (string) $object['url'];
-                }
-            }
-        }
+        $text = trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('/<\/(p|h[1-6]|li|div)>/i', ' ', $html) ?? ''), ENT_QUOTES | ENT_HTML5)));
 
-        return null;
+        return $this->cut($text, $max, '…');
     }
 }
