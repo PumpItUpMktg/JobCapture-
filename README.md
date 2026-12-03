@@ -30,3 +30,7 @@ php artisan migrate
 composer run dev
 ./vendor/bin/pest · ./vendor/bin/pint --test · ./vendor/bin/phpstan analyse
 ```
+
+Laravel Cloud deploy commands: `php artisan jobcapture:adopt-consolidated-migrations && php artisan migrate --force`.
+The first command bridges a database built before the schema was consolidated (it rewrites only the `migrations`
+table, never app tables) and is a no-op everywhere else.
