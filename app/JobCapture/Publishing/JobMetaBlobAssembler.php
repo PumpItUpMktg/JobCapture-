@@ -77,8 +77,8 @@ final class JobMetaBlobAssembler
         }
         $out = [];
         foreach ($area->local_sources as $source) {
-            $url = trim((string) ($source['url'] ?? ''));
-            $label = trim((string) ($source['label'] ?? ''));
+            $url = trim((string) $source['url']);
+            $label = trim((string) $source['label']);
             if ($url !== '' && $label !== '' && str_starts_with($url, 'https://')) {
                 $out[] = ['label' => $label, 'url' => $url];
             }

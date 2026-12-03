@@ -47,9 +47,11 @@ class CaptureController extends Controller
     public function redeem(Request $request, DeviceAuthenticator $auth): JsonResponse
     {
         $device = $this->findDevice($request->input('device'));
-        $token = $device === null ? null : $auth->redeemLoginCode($device, (string) $request->input('code'));
-
-        if ($token === null || $device === null) {
+        if ($device === null) {
+            return response()->json(['message' => 'Invalid code.'], 401);
+        }
+        $token = $auth->redeemLoginCode($device, (string) $request->input('code'));
+        if ($token === null) {
             return response()->json(['message' => 'Invalid code.'], 401);
         }
 

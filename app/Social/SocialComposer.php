@@ -107,4 +107,12 @@ final class SocialComposer
 
         return $url !== '' ? $url : null;
     }
+
+    /** Plain text, first sentences up to the cap. */
+    private function excerpt(string $html, int $max): string
+    {
+        $text = trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('/<\/(p|h[1-6]|li|div)>/i', ' ', $html) ?? ''), ENT_QUOTES | ENT_HTML5)));
+
+        return $this->cut($text, $max, '…');
+    }
 }
