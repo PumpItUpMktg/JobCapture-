@@ -14,9 +14,9 @@ use Illuminate\Console\Command;
  */
 class PublishJobCommand extends Command
 {
-    protected $signature = 'launchpad:publish-job {job : Job id}';
+    protected $signature = 'jobcapture:publish-job {job : Job id}';
 
-    protected $description = 'Publish an approved Job Capture job to WordPress (upsert the pig_job post by ULID).';
+    protected $description = 'Publish an approved Job Capture job to WordPress (upsert the jc_job post by ULID).';
 
     public function handle(JobPublisher $publisher): int
     {

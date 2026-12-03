@@ -63,7 +63,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     }
 
     /**
-     * The platform owner(s) — a config-driven email allowlist ({@see config('launchpad.super_users')})
+     * The platform owner(s) — a config-driven email allowlist ({@see config('jobcapture.super_users')})
      * that gets EVERY capability and EVERY panel regardless of the stored role, so god-mode access
      * survives any permission change.
      */
@@ -71,7 +71,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     {
         $email = strtolower(trim((string) $this->email));
 
-        return $email !== '' && in_array($email, (array) config('launchpad.super_users', []), true);
+        return $email !== '' && in_array($email, (array) config('jobcapture.super_users', []), true);
     }
 
     public function isAdmin(): bool

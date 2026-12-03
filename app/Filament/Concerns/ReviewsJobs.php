@@ -346,7 +346,7 @@ trait ReviewsJobs
             return [];
         }
 
-        // No address-suggestion provider in v1 (Launchpad used Google Places here); the operator types the
+        // No address-suggestion provider in v1 (Job Capture used Google Places here); the operator types the
         // address and the geocoder resolves it. The hook stays so a provider can be bound later.
         return [];
     }

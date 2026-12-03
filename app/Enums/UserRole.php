@@ -23,7 +23,7 @@ enum UserRole: string
     /**
      * A field tech — a first-class platform account that signs in ONLY to the capture PWA (via a device
      * token, no password), never a Filament panel. Holding a User row (not just a device) means the
-     * identity is unified: when a client upgrades Job Capture → Launchpad, promoting a tech is a role
+     * identity is unified: when a client upgrades Job Capture → Job Capture, promoting a tech is a role
      * change, not a new account.
      */
     case Tech = 'tech';

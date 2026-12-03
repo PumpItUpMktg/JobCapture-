@@ -1,15 +1,15 @@
 <?php
 /**
- * Receives a /job blob from the Job Capture control plane and upserts a pig_job post, keyed on the
+ * Receives a /job blob from the Job Capture control plane and upserts a jc_job post, keyed on the
  * control-plane ULID (idempotent — one post per job_id). Only public-safe fields arrive (display name,
  * resolved city/county/state, JITTERED coordinates); the true address / exact point are never sent. Images
  * are sideloaded to the media library (deduped by control-plane key), the primary becoming the featured
- * image. Self-contained — no Launchpad companion dependency.
+ * image. Self-contained — no Job Capture plugin dependency.
  *
- * @package PIG\Jobs
+ * @package JobCapture\Plugin
  */
 
-namespace PIG\Jobs;
+namespace JobCapture\Plugin;
 
 if (! defined('ABSPATH')) {
     exit;

@@ -81,7 +81,7 @@ final class DeviceAuthenticator
 
     private function codeTtlSeconds(): int
     {
-        return (int) config('launchpad.job_capture.login_code_ttl', 600);
+        return (int) config('jobcapture.job_capture.login_code_ttl', 600);
     }
 
     private function hash(string $value): string

@@ -18,7 +18,7 @@ function publishableJob(): Job
     Connection::factory()->rotated()->create([
         'site_id' => $site->id,
         'provider' => ConnectionProvider::WpAppPassword->value,
-        'credentials' => ['base_url' => 'https://wp.example', 'username' => 'launchpad-sync', 'app_password' => 'pw'],
+        'credentials' => ['base_url' => 'https://wp.example', 'username' => 'jobcapture-sync', 'app_password' => 'pw'],
     ]);
 
     return Job::factory()->create([
@@ -36,7 +36,7 @@ function publishableJob(): Job
 
 test('it publishes an approved job to WordPress — keyed on the ULID, jittered coords only', function () {
     $captured = null;
-    Http::fake(['*/launchpad/v1/job' => function ($request) use (&$captured) {
+    Http::fake(['*/jobcapture/v1/job' => function ($request) use (&$captured) {
         $captured = $request->data();
 
         return Http::response(['wp_post_id' => 77, 'status' => 'publish']);
@@ -57,7 +57,7 @@ test('it publishes an approved job to WordPress — keyed on the ULID, jittered 
 
 test('the job blob carries the town\'s official local sources — by the town\'s Census id, else by name — so the job page cites what the town page cites', function () {
     $captured = null;
-    Http::fake(['*/launchpad/v1/job' => function ($request) use (&$captured) {
+    Http::fake(['*/jobcapture/v1/job' => function ($request) use (&$captured) {
         $captured = $request->data();
 
         return Http::response(['wp_post_id' => 78, 'status' => 'publish']);
@@ -88,7 +88,7 @@ test('the job blob carries the town\'s official local sources — by the town\'s
 
 test('a backfilled past job pushes the day the work was done, so the plugin can date the post from it', function () {
     $captured = null;
-    Http::fake(['*/launchpad/v1/job' => function ($request) use (&$captured) {
+    Http::fake(['*/jobcapture/v1/job' => function ($request) use (&$captured) {
         $captured = $request->data();
 
         return Http::response(['wp_post_id' => 78, 'status' => 'publish']);
@@ -102,7 +102,7 @@ test('a backfilled past job pushes the day the work was done, so the plugin can 
 });
 
 test('a WordPress failure lands the job in publish_failed with the error surfaced', function () {
-    Http::fake(['*/launchpad/v1/job' => Http::response('nope', 500)]);
+    Http::fake(['*/jobcapture/v1/job' => Http::response('nope', 500)]);
 
     $job = publishableJob();
     app(JobPublisher::class)->publish($job);
@@ -121,7 +121,7 @@ test('an un-enhanced job is never published (no empty post reaches WordPress)', 
 });
 
 test('unpublish pulls the post down and clears wp_post_id', function () {
-    Http::fake(['*/launchpad/v1/job/delete' => Http::response(['deleted' => true])]);
+    Http::fake(['*/jobcapture/v1/job/delete' => Http::response(['deleted' => true])]);
 
     $job = publishableJob();
     $job->forceFill(['status' => JobStatus::Published, 'wp_post_id' => 77])->save();
@@ -129,5 +129,5 @@ test('unpublish pulls the post down and clears wp_post_id', function () {
     app(JobPublisher::class)->unpublish($job);
 
     expect($job->refresh()->wp_post_id)->toBeNull();
-    Http::assertSent(fn ($r): bool => str_contains($r->url(), '/launchpad/v1/job/delete'));
+    Http::assertSent(fn ($r): bool => str_contains($r->url(), '/jobcapture/v1/job/delete'));
 });

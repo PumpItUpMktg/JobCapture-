@@ -110,7 +110,7 @@ class Job extends Model
         return trim(($type ?: 'Completed Job').($city !== null && $city !== '' ? " in {$city}" : ''));
     }
 
-    /** The `pig_job` post slug the plugin publishes under ({title}-{last 6 of the ULID}). */
+    /** The `jc_job` post slug the plugin publishes under ({title}-{last 6 of the ULID}). */
     public function publicSlug(): string
     {
         return Str::slug($this->publicTitle().'-'.substr($this->id, -6));
@@ -118,7 +118,7 @@ class Job extends Model
 
     /**
      * The job's live public URL on WordPress — `{domain}/jobs/{slug}/`. The `jobs` base is the companion
-     * plugin's default `pig_job` rewrite (`class-job-cpt.php`). Null when the site has no domain.
+     * plugin's default `jc_job` rewrite (`class-job-cpt.php`). Null when the site has no domain.
      */
     public function publicUrl(?string $domain): ?string
     {

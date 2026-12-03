@@ -3,7 +3,7 @@
 return [
     'super_users' => array_values(array_filter(array_map(
         static fn (string $email): string => strtolower(trim($email)),
-        explode(',', (string) env('LAUNCHPAD_SUPER_USERS', 'pumpitupmktg@gmail.com')),
+        explode(',', (string) env('JOBCAPTURE_SUPER_USERS', 'pumpitupmktg@gmail.com')),
     ))),
 
     /*
@@ -15,40 +15,40 @@ return [
     | provider (metrics:gsc, metrics:index, metrics:dataforseo) so a slow provider
     | can't starve a fast one at scale. That needs a worker consuming those queues.
     |
-    | For a single-worker deployment, set LAUNCHPAD_METRICS_QUEUE=default and every
+    | For a single-worker deployment, set JOBCAPTURE_METRICS_QUEUE=default and every
     | metric sync rides the normal `default` queue your standing worker already
     | processes — no per-queue worker configuration required. Leave it unset to keep
     | the per-provider isolation.
     */
 
     'geo_grid' => [
-        'grid_size' => (int) env('LAUNCHPAD_GEO_GRID_SIZE', 7),          // odd; 7×7 = the Local Falcon parity size
+        'grid_size' => (int) env('JOBCAPTURE_GEO_GRID_SIZE', 7),          // odd; 7×7 = the Local Falcon parity size
         // Grid RADIUS in miles — center→edge, the way Local Falcon expresses a grid (NOT pin-to-pin spacing).
         // Pin spacing is DERIVED: spacing = radius ÷ ((grid_size−1)/2). 10mi/7×7 ⇒ 3.33mi spacing, the
         // footprint calibrated point-for-point against Local Falcon (Aug 2026). Per-location override lives
         // on locations.grid_spacing_miles.
-        'radius_miles' => (float) env('LAUNCHPAD_GEO_GRID_RADIUS_MILES', 10),
-        'zoom' => (int) env('LAUNCHPAD_GEO_GRID_ZOOM', 13),             // calibration constant (matches Local Falcon) — hold across scans
-        'depth_cap' => (int) env('LAUNCHPAD_GEO_GRID_DEPTH', 20),       // rank depth; beyond it = not found
-        'request_ceiling' => (int) env('LAUNCHPAD_GEO_GRID_REQUEST_CEILING', 5000),  // hard per-run abort (§7)
-        'cost_per_request' => (float) env('LAUNCHPAD_GEO_GRID_COST_PER_REQUEST', 0.002),  // ESTIMATE — verify pricing
-        'device' => env('LAUNCHPAD_GEO_GRID_DEVICE', 'desktop'),        // fixed device (calibration constant)
-        'poll_interval_seconds' => (int) env('LAUNCHPAD_GEO_GRID_POLL_INTERVAL', 5),   // standard-mode task poll
-        'poll_max_attempts' => (int) env('LAUNCHPAD_GEO_GRID_POLL_ATTEMPTS', 24),      // ~2 min ceiling per scan
+        'radius_miles' => (float) env('JOBCAPTURE_GEO_GRID_RADIUS_MILES', 10),
+        'zoom' => (int) env('JOBCAPTURE_GEO_GRID_ZOOM', 13),             // calibration constant (matches Local Falcon) — hold across scans
+        'depth_cap' => (int) env('JOBCAPTURE_GEO_GRID_DEPTH', 20),       // rank depth; beyond it = not found
+        'request_ceiling' => (int) env('JOBCAPTURE_GEO_GRID_REQUEST_CEILING', 5000),  // hard per-run abort (§7)
+        'cost_per_request' => (float) env('JOBCAPTURE_GEO_GRID_COST_PER_REQUEST', 0.002),  // ESTIMATE — verify pricing
+        'device' => env('JOBCAPTURE_GEO_GRID_DEVICE', 'desktop'),        // fixed device (calibration constant)
+        'poll_interval_seconds' => (int) env('JOBCAPTURE_GEO_GRID_POLL_INTERVAL', 5),   // standard-mode task poll
+        'poll_max_attempts' => (int) env('JOBCAPTURE_GEO_GRID_POLL_ATTEMPTS', 24),      // ~2 min ceiling per scan
         // Queue for scheduled coverage-scan jobs. Blank ⇒ the default queue (which the managed worker watches
         // — a named queue needs the worker's --queue list to include it, or these silently pile up).
-        'queue' => env('LAUNCHPAD_GEO_GRID_QUEUE'),
+        'queue' => env('JOBCAPTURE_GEO_GRID_QUEUE'),
         // Coverage scans are POSTED by one fast job, then COLLECTED incrementally by the IngestCoverageScans
         // sweep so a 100+ town county never overruns a single job's timeout. `ingest_batch` caps the task_get
         // calls per sweep run — reads run under `services.dataforseo.read_rate_limit_per_min` (600/min), so
         // 500 fits in under a minute and a 72-town GBP report lands in one run; the remainder is collected on
         // the next run. `pending_expiry_hours` finalizes a scan as `partial` if some tasks never became ready.
-        'ingest_batch' => (int) env('LAUNCHPAD_GEO_GRID_INGEST_BATCH', 300),
-        'pending_expiry_hours' => (int) env('LAUNCHPAD_GEO_GRID_PENDING_EXPIRY_HOURS', 24),
+        'ingest_batch' => (int) env('JOBCAPTURE_GEO_GRID_INGEST_BATCH', 300),
+        'pending_expiry_hours' => (int) env('JOBCAPTURE_GEO_GRID_PENDING_EXPIRY_HOURS', 24),
         // The coverage-plan keyword dropdown offers each silo's buyer-intent keywords (everything except
         // informational longtails), opportunity-ranked and capped to this many per silo — the main
         // transactional terms customers search, not a deep longtail dump.
-        'dropdown_per_silo' => (int) env('LAUNCHPAD_GEO_GRID_DROPDOWN_PER_SILO', 10),
+        'dropdown_per_silo' => (int) env('JOBCAPTURE_GEO_GRID_DROPDOWN_PER_SILO', 10),
     ],
 
     /*
@@ -63,8 +63,8 @@ return [
 
     'locations' => [
         'population_buckets' => [
-            'large' => (int) env('LAUNCHPAD_POP_LARGE', 25000),
-            'medium' => (int) env('LAUNCHPAD_POP_MEDIUM', 15000),
+            'large' => (int) env('JOBCAPTURE_POP_LARGE', 25000),
+            'medium' => (int) env('JOBCAPTURE_POP_MEDIUM', 15000),
         ],
 
         // The 4-tier page-selection grouping (major/large/medium/small + ungrouped). Per-tenant
@@ -72,9 +72,9 @@ return [
         // Inclusive floors: Major >= major, Large >= large, Medium >= medium, else Small;
         // population null => ungrouped (no tier).
         'size_tiers' => [
-            'major' => (int) env('LAUNCHPAD_TIER_MAJOR', 50000),
-            'large' => (int) env('LAUNCHPAD_TIER_LARGE', 30000),
-            'medium' => (int) env('LAUNCHPAD_TIER_MEDIUM', 15000),
+            'major' => (int) env('JOBCAPTURE_TIER_MAJOR', 50000),
+            'large' => (int) env('JOBCAPTURE_TIER_LARGE', 30000),
+            'medium' => (int) env('JOBCAPTURE_TIER_MEDIUM', 15000),
         ],
 
         // Proximity mode: a location drawn by DISTANCE builds through these ring steps (miles, ascending)
@@ -102,32 +102,32 @@ return [
     */
 
     'social' => [
-        'enabled' => (bool) env('LAUNCHPAD_SOCIAL_ENABLED', true),
-        'provider' => env('LAUNCHPAD_SOCIAL_PROVIDER', 'mock'),
-        'utm' => (bool) env('LAUNCHPAD_SOCIAL_UTM', true),
+        'enabled' => (bool) env('JOBCAPTURE_SOCIAL_ENABLED', true),
+        'provider' => env('JOBCAPTURE_SOCIAL_PROVIDER', 'mock'),
+        'utm' => (bool) env('JOBCAPTURE_SOCIAL_UTM', true),
         'utm_medium' => 'social',
-        'excerpt_chars' => (int) env('LAUNCHPAD_SOCIAL_EXCERPT_CHARS', 320),
-        'reshare_cooldown_days' => (int) env('LAUNCHPAD_SOCIAL_RESHARE_COOLDOWN_DAYS', 60),
-        'slot_hour' => (int) env('LAUNCHPAD_SOCIAL_SLOT_HOUR', 14),   // UTC hour a capped channel's overflow posts at
-        'default_max_per_day' => (int) env('LAUNCHPAD_SOCIAL_MAX_PER_DAY', 1),   // a newly synced channel's cap: one post a day, overflow carried to the next days
-        'stale_after_days' => (int) env('LAUNCHPAD_SOCIAL_STALE_DAYS', 7),      // a job share still unsent this long after it queued is skipped, not posted stale
+        'excerpt_chars' => (int) env('JOBCAPTURE_SOCIAL_EXCERPT_CHARS', 320),
+        'reshare_cooldown_days' => (int) env('JOBCAPTURE_SOCIAL_RESHARE_COOLDOWN_DAYS', 60),
+        'slot_hour' => (int) env('JOBCAPTURE_SOCIAL_SLOT_HOUR', 14),   // UTC hour a capped channel's overflow posts at
+        'default_max_per_day' => (int) env('JOBCAPTURE_SOCIAL_MAX_PER_DAY', 1),   // a newly synced channel's cap: one post a day, overflow carried to the next days
+        'stale_after_days' => (int) env('JOBCAPTURE_SOCIAL_STALE_DAYS', 7),      // a job share still unsent this long after it queued is skipped, not posted stale
         // Upward movement in Search Console → a suggestion on the board (any one rule fires).
         'momentum' => [
-            'impressions_ratio' => (float) env('LAUNCHPAD_SOCIAL_MOMENTUM_RATIO', 2.0),   // trailing 7d ≥ ratio × prior 7d …
-            'impressions_min' => (int) env('LAUNCHPAD_SOCIAL_MOMENTUM_MIN', 30),          // … with at least this many impressions
-            'position_gain' => (float) env('LAUNCHPAD_SOCIAL_MOMENTUM_GAIN', 3.0),        // average position improved by ≥ this …
-            'position_within' => (float) env('LAUNCHPAD_SOCIAL_MOMENTUM_WITHIN', 20.0),   // … and now inside the top N
-            'clicks_min' => (int) env('LAUNCHPAD_SOCIAL_MOMENTUM_CLICKS', 3),             // first clicks: ≥ this many after none
-            'floor_impressions' => (int) env('LAUNCHPAD_SOCIAL_MOMENTUM_FLOOR', 20),      // a position / first-clicks swing needs this many trailing impressions to count (one impression at #1 is not a climb)
-            'min_age_days' => (int) env('LAUNCHPAD_SOCIAL_MOMENTUM_MIN_AGE', 28),         // a post younger than this has nothing to move up from — skipped
-            'max_per_day' => (int) env('LAUNCHPAD_SOCIAL_MOMENTUM_MAX_PER_DAY', 3),       // suggestions per site per run, strongest trailing-impression movers first (0 = no cap)
+            'impressions_ratio' => (float) env('JOBCAPTURE_SOCIAL_MOMENTUM_RATIO', 2.0),   // trailing 7d ≥ ratio × prior 7d …
+            'impressions_min' => (int) env('JOBCAPTURE_SOCIAL_MOMENTUM_MIN', 30),          // … with at least this many impressions
+            'position_gain' => (float) env('JOBCAPTURE_SOCIAL_MOMENTUM_GAIN', 3.0),        // average position improved by ≥ this …
+            'position_within' => (float) env('JOBCAPTURE_SOCIAL_MOMENTUM_WITHIN', 20.0),   // … and now inside the top N
+            'clicks_min' => (int) env('JOBCAPTURE_SOCIAL_MOMENTUM_CLICKS', 3),             // first clicks: ≥ this many after none
+            'floor_impressions' => (int) env('JOBCAPTURE_SOCIAL_MOMENTUM_FLOOR', 20),      // a position / first-clicks swing needs this many trailing impressions to count (one impression at #1 is not a climb)
+            'min_age_days' => (int) env('JOBCAPTURE_SOCIAL_MOMENTUM_MIN_AGE', 28),         // a post younger than this has nothing to move up from — skipped
+            'max_per_day' => (int) env('JOBCAPTURE_SOCIAL_MOMENTUM_MAX_PER_DAY', 3),       // suggestions per site per run, strongest trailing-impression movers first (0 = no cap)
         ],
         // Heavy rain → an automatic re-share drawn from the rain pool, one per rain event, never the same post twice.
         'weather' => [
-            'inches_1d' => (float) env('LAUNCHPAD_SOCIAL_RAIN_1D', 1.0),       // observed inches in the latest day …
-            'inches_2d' => (float) env('LAUNCHPAD_SOCIAL_RAIN_2D', 1.5),       // … or over the latest two days
-            'event_days' => (int) env('LAUNCHPAD_SOCIAL_RAIN_EVENT_DAYS', 3),  // one share per storm: no second fire inside this window
-            'cooldown_days' => (int) env('LAUNCHPAD_SOCIAL_RAIN_COOLDOWN', 30),   // a post shared to a channel inside this is out of that channel's draw
+            'inches_1d' => (float) env('JOBCAPTURE_SOCIAL_RAIN_1D', 1.0),       // observed inches in the latest day …
+            'inches_2d' => (float) env('JOBCAPTURE_SOCIAL_RAIN_2D', 1.5),       // … or over the latest two days
+            'event_days' => (int) env('JOBCAPTURE_SOCIAL_RAIN_EVENT_DAYS', 3),  // one share per storm: no second fire inside this window
+            'cooldown_days' => (int) env('JOBCAPTURE_SOCIAL_RAIN_COOLDOWN', 30),   // a post shared to a channel inside this is out of that channel's draw
             'terms' => ['sump pump', 'flood', 'water in the basement', 'basement water', 'running constantly', 'runs constantly', 'backup', 'check valve', 'heavy rain', 'storm', 'power outage', 'french drain', 'wet basement', 'seepage'],
             'leads' => [
                 'Heavy rain is hitting {area} this week.',
@@ -193,11 +193,11 @@ return [
     // behind minutes-long drafts on `default` — the worker for that lane must then be started
     // (`queue:work --queue=publish`), or the Queue board shows the lane silent and nothing publishes.
     'publish' => [
-        'queue' => env('LAUNCHPAD_PUBLISH_QUEUE'),
+        'queue' => env('JOBCAPTURE_PUBLISH_QUEUE'),
         // After a Job Capture job publishes, the pages that would show it (its services' pages, the location
         // pages within the neighbour radius) are re-pushed — once per site per window, so a batch of jobs
         // landing together re-pushes each page once. 0 = never re-push automatically.
-        'job_repush_delay_minutes' => (int) env('LAUNCHPAD_JOB_REPUSH_DELAY_MINUTES', 5),
+        'job_repush_delay_minutes' => (int) env('JOBCAPTURE_JOB_REPUSH_DELAY_MINUTES', 5),
     ],
 
     // The capture PWA login code (email / SMS one-time code) lifetime, minutes.

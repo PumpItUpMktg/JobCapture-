@@ -189,19 +189,19 @@ test('the rescrub command reports legacy photos and rewrites them only on --exec
     $job->forceFill(['photos' => [['r2_key' => $key, 'hash' => 'old', 'geotagged' => false]]])->save();
     CurrentSite::clear();
 
-    $this->artisan('launchpad:rescrub-job-photos', ['--site' => 'SPG'])
+    $this->artisan('jobcapture:rescrub-job-photos', ['--site' => 'SPG'])
         ->assertSuccessful()
         ->expectsOutputToContain('Read-only');
     expect(Storage::disk('r2')->get($key))->toContain('ns.adobe.com/xap'); // untouched
 
-    $this->artisan('launchpad:rescrub-job-photos', ['--site' => 'SPG', '--execute' => true])
+    $this->artisan('jobcapture:rescrub-job-photos', ['--site' => 'SPG', '--execute' => true])
         ->assertSuccessful()
         ->expectsOutputToContain('Rewrote 1 photo(s)');
     expect(Storage::disk('r2')->get($key))->not->toContain('ns.adobe.com/xap')
         ->and($job->fresh()->photos[0]['scrubbed'])->toBeTrue()
         ->and($job->fresh()->photos[0]['geotagged'])->toBeTrue();
 
-    $this->artisan('launchpad:rescrub-job-photos', ['--site' => 'SPG'])
+    $this->artisan('jobcapture:rescrub-job-photos', ['--site' => 'SPG'])
         ->assertSuccessful()
         ->expectsOutputToContain('already scrubbed');
 });

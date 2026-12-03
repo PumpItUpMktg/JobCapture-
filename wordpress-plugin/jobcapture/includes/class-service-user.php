@@ -3,13 +3,13 @@
  * The dedicated service user + role the Job Capture control plane authenticates as on a STANDALONE site
  * (no companion plugin). Mirrors the companion's identity — same role/cap/login names — so the control
  * plane connects and authorizes identically whether a site runs the companion or this standalone plugin,
- * and an upgrade from standalone → full Launchpad needs no re-connect. The role carries a single capability
- * (`lp_manage_content`) that gates the REST endpoints; administrators get it too, for manual testing.
+ * and an upgrade from standalone → full Job Capture needs no re-connect. The role carries a single capability
+ * (`jc_manage_jobs`) that gates the REST endpoints; administrators get it too, for manual testing.
  *
- * @package PIG\Jobs
+ * @package JobCapture\Plugin
  */
 
-namespace PIG\Jobs;
+namespace JobCapture\Plugin;
 
 if (! defined('ABSPATH')) {
     exit;
@@ -17,13 +17,13 @@ if (! defined('ABSPATH')) {
 
 final class ServiceUser
 {
-    public const ROLE = 'launchpad_service';
-    public const CAP = 'lp_manage_content';
-    public const LOGIN = 'launchpad-sync';
+    public const ROLE = 'jobcapture_service';
+    public const CAP = 'jc_manage_jobs';
+    public const LOGIN = 'jobcapture-sync';
 
     public static function install(): void
     {
-        add_role(self::ROLE, 'Launchpad Sync', [
+        add_role(self::ROLE, 'Job Capture Sync', [
             'read' => true,
             self::CAP => true,
         ]);
@@ -45,7 +45,7 @@ final class ServiceUser
                 'user_login' => self::LOGIN,
                 'user_pass' => wp_generate_password(32, true, true),
                 'role' => self::ROLE,
-                'display_name' => 'Launchpad Sync',
+                'display_name' => 'Job Capture Sync',
             ]);
         }
 

@@ -9,7 +9,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 
 /**
- * Authed transport to the companion plugin's `launchpad/v1` REST contract. Auth
+ * Authed transport to the companion plugin's `jobcapture/v1` REST contract. Auth
  * is the per-site WordPress application password (Basic auth) — passed in,
  * decrypted from §9's vault by the factory, and never logged. Every write is an
  * upsert keyed on the control-plane ULID, so transient-failure retries (5xx /
@@ -17,7 +17,7 @@ use Illuminate\Http\Client\Response;
  */
 class WordpressClient
 {
-    private const NAMESPACE = '/wp-json/launchpad/v1';
+    private const NAMESPACE = '/wp-json/jobcapture/v1';
 
     private const TRIES = 3;
 
@@ -31,7 +31,7 @@ class WordpressClient
      * the request is refused at the edge with a 403 before it ever reaches WordPress, which looks
      * exactly like a WP auth/capability failure. A named UA gets our sync through those defaults.
      */
-    private const USER_AGENT = 'LaunchpadControlPlane/1.0 (+https://launchpad; companion-sync)';
+    private const USER_AGENT = 'JobCaptureControlPlane/1.0 (+https://jobcapture; sync)';
 
     public function __construct(
         private readonly Http $http,
@@ -43,7 +43,7 @@ class WordpressClient
     /**
      * Validate the credentials against live WordPress (used by §9's rotation verify-before-revoke, the
      * connect + test-connection checks, and the pre-repush re-verify). Hits the companion plugin's authed
-     * `launchpad/v1/status` — gated on the SAME `lp_manage_content` capability the /content PUSH requires
+     * `jobcapture/v1/status` — gated on the SAME `jc_manage_jobs` capability the /content PUSH requires
      * (report fix 3B). Core `wp/v2/users/me` was too weak: any authenticated user passed it, so a
      * revoked/insufficient app password showed "verified" yet 401'd on the actual push. Returns true only
      * on an authed 2xx from the push-capable endpoint.
@@ -74,7 +74,7 @@ class WordpressClient
 
     /**
      * Ask the companion plugin what it RECEIVED for this request — specifically whether the
-     * `Authorization` header survived the trip (the public `launchpad/v1/auth-check` route). Used to
+     * `Authorization` header survived the trip (the public `jobcapture/v1/auth-check` route). Used to
      * turn an ambiguous 401 into a precise "header stripped in transit (Cloudflare / host)" vs
      * "Application Password rejected" diagnosis. We still send Basic auth so the plugin can see whether
      * the edge stripped it. Returns null when the diagnostic isn't available (an older plugin 404s the
@@ -105,12 +105,12 @@ class WordpressClient
     }
 
     /**
-     * The plugin's registered route paths — GET the `launchpad/v1` namespace index (public discovery,
+     * The plugin's registered route paths — GET the `jobcapture/v1` namespace index (public discovery,
      * lists routes regardless of their auth). Lets a diagnostic tell "the write route isn't there
      * (older plugin)" from "the route IS there but a POST 404s (a write-blocker)". Null when the index
      * itself can't be read (unreachable, or even GET is blocked).
      *
-     * @return list<string>|null e.g. ['/launchpad/v1/style', '/launchpad/v1/content', …]
+     * @return list<string>|null e.g. ['/jobcapture/v1/style', '/jobcapture/v1/content', …]
      */
     public function routeIndex(): ?array
     {
@@ -181,7 +181,7 @@ class WordpressClient
     }
 
     /**
-     * Upsert a Job Capture post (the `pig_job` CPT). Keyed on `job_id` (ULID); idempotent, so a re-publish
+     * Upsert a Job Capture post (the `jc_job` CPT). Keyed on `job_id` (ULID); idempotent, so a re-publish
      * of an edited job updates the same WordPress post rather than duplicating (§9). Returns `wp_post_id`.
      *
      * @param  array<string, mixed>  $payload
@@ -362,9 +362,9 @@ class WordpressClient
     }
 
     /**
-     * Force-delete a Launchpad-managed post by its control-plane ULID via the companion plugin's authed
-     * `launchpad/v1/content/delete` endpoint. We deliberately do NOT use the core `/wp/v2/{type}/{id}`
-     * DELETE: the service user holds `lp_manage_content` (what publishing already uses) but NOT
+     * Force-delete a Job Capture-managed post by its control-plane ULID via the companion plugin's authed
+     * `jobcapture/v1/content/delete` endpoint. We deliberately do NOT use the core `/wp/v2/{type}/{id}`
+     * DELETE: the service user holds `jc_manage_jobs` (what publishing already uses) but NOT
      * WordPress's core `delete_post` capability, and the core DELETE method is a common security-plugin /
      * WAF target — both surface as an opaque failure. The plugin runs `wp_delete_post(force)` server-side
      * (bypassing trash so the slug frees for a same-URL re-push). Idempotent: an already-absent post is a
@@ -380,7 +380,7 @@ class WordpressClient
     /**
      * Retire an UNMANAGED (legacy) post by its path — the legacy-twin consolidation's remove step. The
      * plugin trashes it only when its redirect map already covers the path (never a 404) and only when
-     * the post is not Launchpad-owned (that is {@see deleteContent}). Idempotent: already absent = success.
+     * the post is not Job Capture-owned (that is {@see deleteContent}). Idempotent: already absent = success.
      *
      * @return array<string, mixed> the plugin's answer ({path, wp_post_id?, retired, already_absent?})
      */
@@ -393,7 +393,7 @@ class WordpressClient
 
         if ($response->status() === 404) {
             throw new WordpressException(
-                'WordPress retire endpoint not found (HTTP 404) — update the Launchpad companion plugin (needs 0.9.51+, launchpad/v1 post retire).'
+                'WordPress retire endpoint not found (HTTP 404) — update the Job Capture plugin (needs 0.9.51+, jobcapture/v1 post retire).'
             );
         }
 
@@ -417,7 +417,7 @@ class WordpressClient
 
         if ($response->status() === 404) {
             throw new WordpressException(
-                'WordPress delete endpoint not found (HTTP 404) — update the Launchpad companion plugin (needs launchpad/v1 content delete).'
+                'WordPress delete endpoint not found (HTTP 404) — update the Job Capture plugin (needs jobcapture/v1 content delete).'
             );
         }
 
@@ -477,7 +477,7 @@ class WordpressClient
 
     /**
      * The human-readable reason from a failed response body — the plugin's soft-failure `error`
-     * (e.g. "is the Launchpad block theme active?") or WordPress's own `message`. Surfaced so a 422/403
+     * (e.g. "is the Job Capture block theme active?") or WordPress's own `message`. Surfaced so a 422/403
      * carries WHY, not just the status code.
      */
     private function errorDetail(Response $response): string

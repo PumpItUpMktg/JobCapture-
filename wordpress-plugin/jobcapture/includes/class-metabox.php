@@ -1,14 +1,14 @@
 <?php
 /**
  * The page-tagging metabox: on any page/post the site owner can set the city + service that page is about,
- * so a bare `[pig_jobs]` on that page auto-renders the matching jobs. A standalone site has no
+ * so a bare `[jobcapture]` on that page auto-renders the matching jobs. A standalone site has no
  * Location/Service records to infer from, and slug/title auto-detection misfires — so this is explicit, by
  * design.
  *
- * @package PIG\Jobs
+ * @package JobCapture\Plugin
  */
 
-namespace PIG\Jobs;
+namespace JobCapture\Plugin;
 
 use WP_Post;
 
@@ -18,11 +18,11 @@ if (! defined('ABSPATH')) {
 
 final class Metabox
 {
-    public const PAGE_CITY = '_pig_page_city';
+    public const PAGE_CITY = '_jc_page_city';
 
-    public const PAGE_SERVICE = '_pig_page_service';
+    public const PAGE_SERVICE = '_jc_page_service';
 
-    private const NONCE = 'pig_jobs_page_tag';
+    private const NONCE = 'jobcapture_page_tag';
 
     public function register(): void
     {
@@ -33,7 +33,7 @@ final class Metabox
     public function add(): void
     {
         foreach (['page', 'post'] as $type) {
-            add_meta_box('pig-jobs-page-tag', __('Job Capture — jobs on this page', 'pig-jobs'), [$this, 'render'], $type, 'side');
+            add_meta_box('jobcapture-page-tag', __('Job Capture — jobs on this page', 'jobcapture'), [$this, 'render'], $type, 'side');
         }
     }
 
@@ -43,11 +43,11 @@ final class Metabox
         $city = (string) get_post_meta($post->ID, self::PAGE_CITY, true);
         $service = (string) get_post_meta($post->ID, self::PAGE_SERVICE, true);
 
-        echo '<p><label for="pig_page_city"><strong>' . esc_html__('City slug', 'pig-jobs') . '</strong></label>'
+        echo '<p><label for="pig_page_city"><strong>' . esc_html__('City slug', 'jobcapture') . '</strong></label>'
             . '<input type="text" id="pig_page_city" name="pig_page_city" value="' . esc_attr($city) . '" class="widefat" placeholder="e.g. bedminster-nj"></p>';
-        echo '<p><label for="pig_page_service"><strong>' . esc_html__('Service slug', 'pig-jobs') . '</strong></label>'
+        echo '<p><label for="pig_page_service"><strong>' . esc_html__('Service slug', 'jobcapture') . '</strong></label>'
             . '<input type="text" id="pig_page_service" name="pig_page_service" value="' . esc_attr($service) . '" class="widefat" placeholder="e.g. sump-pump-repair"></p>';
-        echo '<p class="description">' . esc_html__('A [pig_jobs] shortcode on this page with no city/service will show jobs matching these.', 'pig-jobs') . '</p>';
+        echo '<p class="description">' . esc_html__('A [jobcapture] shortcode on this page with no city/service will show jobs matching these.', 'jobcapture') . '</p>';
     }
 
     public function save(int $post_id, WP_Post $post): void

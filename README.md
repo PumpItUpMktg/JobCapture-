@@ -2,20 +2,19 @@
 
 Field techs capture a finished job on their phone (photos + a few facts) → the control plane geocodes it,
 writes a facts-only description with Claude, queues it for review → the operator approves → it publishes to the
-customer's **own WordPress site** through the standalone **PIG Jobs** plugin (`wordpress-plugin/pig-jobs`) →
+customer's **own WordPress site** through the standalone **JobCapture** plugin (`wordpress-plugin/jobcapture`) →
 the job is shared to the office's Google Business Profile and the brand's Facebook/Instagram.
 
 Multi-tenant from day one (Account → Site → Locations, Services, Job Types, Techs). No tenant is seeded;
 customers are onboarded through the console. Extracted from PIT-Launchpad (Dec 2026); the Launchpad copy
 keeps running for Sump Pump Gurus until that tenant is migrated.
 
-## Status — scaffold, not yet booting
+## Status
 
-The Job Capture module and its direct dependencies have been copied in from PIT-Launchpad. Remaining before
-first green CI (tracked in `docs/PORT.md`): rewrite `AppServiceProvider` + one Filament panel provider for
-this product; cut the 21 remaining references into the content engine (`Content`, `PageType`,
-`JobPageTargets`, `SocialComposer`'s post branch, `PublishedJobs` metrics); slim `Site` / `User` / `Location`
-/ `Service`; write fresh migrations; port the Pest suite; generate `composer.lock`.
+Boots, migrates on PostgreSQL and passes its suite in CI (115 tests). Extraction from Launchpad is complete:
+every content-engine reference was cut in PR #1. What's next, in order (see `docs/PORT.md`): JobCapture
+`/status` so Setup verifies against a customer's own WordPress (this PR) → an end-to-end Setup test against a
+JobCapture-only site → fresh consolidated migrations → the Joby intake (signed webhook + importer + backfill).
 
 ## Stack
 

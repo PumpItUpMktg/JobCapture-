@@ -13,12 +13,12 @@ final class ShareLink
 {
     public static function tag(string $url, SocialNetwork $network, string $campaign, string $content): string
     {
-        if (! (bool) config('launchpad.social.utm', true)) {
+        if (! (bool) config('jobcapture.social.utm', true)) {
             return $url;
         }
         $params = http_build_query([
             'utm_source' => $network->value,
-            'utm_medium' => (string) config('launchpad.social.utm_medium', 'social'),
+            'utm_medium' => (string) config('jobcapture.social.utm_medium', 'social'),
             'utm_campaign' => self::slug($campaign),
             'utm_content' => self::slug($content),
         ]);

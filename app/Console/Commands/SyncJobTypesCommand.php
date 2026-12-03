@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  */
 class SyncJobTypesCommand extends Command
 {
-    protected $signature = 'launchpad:sync-job-types {--site= : Site id or brand name (default: every site)}';
+    protected $signature = 'jobcapture:sync-job-types {--site= : Site id or brand name (default: every site)}';
 
     protected $description = 'Sync every site’s Job Capture service list from its Service catalog.';
 

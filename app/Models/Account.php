@@ -24,7 +24,7 @@ class Account extends Model
 
     /**
      * The white-label brand the §7c client panel shows — the agency's, never
-     * Launchpad's. Falls back to the account name and brand defaults.
+     * Job Capture's. Falls back to the account name and brand defaults.
      *
      * @return array{name: string, logo_url: string|null, primary: string, accent: string}
      */

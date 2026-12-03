@@ -57,7 +57,7 @@ final class JobPublisher
 
         // Publish-day share: the job goes to its location's GBP and the site's Pages (the approval that
         // got it here is the approval). Idempotent per channel — a re-push never re-shares.
-        if ((bool) config('launchpad.social.enabled', true)) {
+        if ((bool) config('jobcapture.social.enabled', true)) {
             ShareJobSocially::dispatch((string) $job->id);
         }
     }

@@ -106,7 +106,7 @@ test('the enhance-job command enhances a job through the bound enhancer', functi
     )));
     $job = jobToEnhance();
 
-    $this->artisan('launchpad:enhance-job', ['job' => $job->id])->assertSuccessful();
+    $this->artisan('jobcapture:enhance-job', ['job' => $job->id])->assertSuccessful();
 
     expect($job->refresh()->status)->toBe(JobStatus::Review);
 });

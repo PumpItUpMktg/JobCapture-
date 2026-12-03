@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Auth;
  * stands up a client end to end — create the tenant, connect their WordPress through the SHARED verified
  * process, add field techs (auto-invited), then activate so jobs can publish. Thin over
  * {@see JobCaptureOnboarder}; Super-Admin (tenant-lifecycle) only. A Job Capture tenant lands in the exact
- * shape Launchpad expects, so upgrading later is flipping the plan, not re-onboarding.
+ * shape Job Capture expects, so upgrading later is flipping the plan, not re-onboarding.
  *
  * @property-read Site|null $site
  * @property-read array<string, bool> $checklist

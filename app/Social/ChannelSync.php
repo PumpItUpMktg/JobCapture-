@@ -50,7 +50,7 @@ final class ChannelSync
             ];
             $channel = $existing->get($key);
             if ($channel === null) {
-                $cap = (int) config('launchpad.social.default_max_per_day', 1);
+                $cap = (int) config('jobcapture.social.default_max_per_day', 1);
                 SocialChannel::withoutGlobalScope(SiteScope::class)->create([...$attrs, 'site_id' => $site->id, 'network' => $profile->network, 'provider_channel_id' => $profile->id, 'max_per_day' => $cap > 0 ? $cap : null]);
             } else {
                 if ($channel->location_locked && $channel->location_id !== null) {

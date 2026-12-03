@@ -12,7 +12,7 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Publish an approved Job Capture job to WordPress (§9) — assemble the ULID-keyed meta-blob and upsert the
- * `pig_job` post. Idempotent by ULID (a re-dispatch updates rather than duplicates), so it is safely
+ * `jc_job` post. Idempotent by ULID (a re-dispatch updates rather than duplicates), so it is safely
  * retryable; a bounded transient retry lands an exhausted push in `publish_failed`. Unique per job id
  * ({@see ShouldBeUnique}) so overlapping approve/re-publish clicks can't stack duplicate pushes.
  */

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Job Capture §5 — link each capture device to its tech's User account. Every tech is now a first-class
  * platform user (role=tech): the device is the credential, the User is the unified identity, so a
- * Job Capture → Launchpad upgrade is a role change rather than a new account. Nullable for back-compat
+ * Job Capture → Job Capture upgrade is a role change rather than a new account. Nullable for back-compat
  * with any device provisioned before this.
  */
 return new class extends Migration

@@ -83,7 +83,7 @@ class WordpressConnector
 
     /**
      * Re-verify a STORED connection's live auth and reconcile the chip to reality (report fix 3B). Pings
-     * the site's saved app password against the push-capable `launchpad/v1/status`; on failure the
+     * the site's saved app password against the push-capable `jobcapture/v1/status`; on failure the
      * connection is marked `compromised` (so the green "verified" chip flips red the moment the credential
      * is revoked — the §9 launch/publish gates then catch it) instead of failing silently at push time.
      * A previously-compromised connection that now passes is left for an explicit rotation to clear.
@@ -117,17 +117,17 @@ class WordpressConnector
      * means the plugin route isn't there (wrong host / plugin off); 0 means the host was unreachable.
      *
      * @param  array{ok: bool, status: int, error: ?string}  $result
-     * @param  array<string, mixed>|null  $diag  the companion plugin's auth-check payload (401 only)
+     * @param  array<string, mixed>|null  $diag  the plugin's auth-check payload (401 only)
      */
     private function explainFailure(string $baseUrl, array $result, ?array $diag = null): string
     {
-        $endpoint = $baseUrl.'/wp-json/launchpad/v1/status';
+        $endpoint = $baseUrl.'/wp-json/jobcapture/v1/status';
         $tail = ' — nothing was saved.';
 
         return match ($result['status']) {
             0 => "Could not reach {$baseUrl} — check the URL and that the site is live (DNS / timeout)".$tail,
-            404 => "The Launchpad companion plugin isn't answering at {$endpoint} (HTTP 404) — confirm the plugin is active on THIS host and the URL matches WordPress's Site Address (Settings → General)".$tail,
-            403 => "HTTP 403 on the plugin route — TWO likely causes, check this order: (1) a CDN / edge firewall is blocking the request BEFORE it reaches WordPress — most often Cloudflare Bot Fight Mode or a WAF managed rule. If the site is behind Cloudflare, allow /wp-json/launchpad/* (a WAF 'Skip' rule for that path, or turn off Bot Fight Mode), then retry. (2) the connecting user lacks the lp_manage_content capability — connect as the launchpad-sync user (re-activating the companion plugin re-grants it after a host/domain migration)".$tail,
+            404 => "The JobCapture plugin isn't answering at {$endpoint} (HTTP 404) — confirm the plugin is active on THIS host and the URL matches WordPress's Site Address (Settings → General)".$tail,
+            403 => "HTTP 403 on the plugin route — TWO likely causes, check this order: (1) a CDN / edge firewall is blocking the request BEFORE it reaches WordPress — most often Cloudflare Bot Fight Mode or a WAF managed rule. If the site is behind Cloudflare, allow /wp-json/jobcapture/* (a WAF 'Skip' rule for that path, or turn off Bot Fight Mode), then retry. (2) the connecting user lacks the jc_manage_jobs capability — connect as the service user JobCapture created (re-activating the plugin re-grants it after a host/domain migration)".$tail,
             401 => $this->explain401($diag).$tail,
             default => "WordPress returned HTTP {$result['status']} at {$endpoint}".($result['error'] !== null ? ' — '.$result['error'] : '').$tail,
         };
@@ -141,15 +141,15 @@ class WordpressConnector
      */
     private function explain401(?array $diag): string
     {
-        // No diagnostic: an older companion plugin (no /auth-check route → 404 → null) or the probe was
+        // No diagnostic: an older JobCapture (no /auth-check route → 404 → null) or the probe was
         // itself blocked. Keep the both-causes guidance and point at the plugin update for a precise read.
         if ($diag === null) {
-            return 'WordPress rejected the request (HTTP 401 — not authenticated). Two causes look identical here: either the Authorization header was stripped before WordPress (common behind Cloudflare, and on nginx / FastCGI / some managed hosts — it must be forwarded for Application Passwords to work), or the Application Password itself is wrong. Update the companion plugin to 0.9.32+ for an exact diagnosis, then retry';
+            return 'WordPress rejected the request (HTTP 401 — not authenticated). Two causes look identical here: either the Authorization header was stripped before WordPress (common behind Cloudflare, and on nginx / FastCGI / some managed hosts — it must be forwarded for Application Passwords to work), or the Application Password itself is wrong. Update JobCapture to 0.3.0+ for an exact diagnosis, then retry';
         }
 
         // The header never arrived → it is being stripped in transit. This is NOT a bad password.
         if (($diag['authorization_received'] ?? true) === false) {
-            return 'WordPress never received the Authorization header — it is being STRIPPED in transit, so WordPress saw an anonymous request (HTTP 401). This is not a password problem. If the site is behind Cloudflare, add a WAF "Skip" rule for /wp-json/launchpad/* (Security → WAF → Custom rules → Skip → all remaining custom + managed rules); on nginx/FastCGI forward it with `fastcgi_param HTTP_AUTHORIZATION $http_authorization;`, or on Apache add `SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1`. Then retry';
+            return 'WordPress never received the Authorization header — it is being STRIPPED in transit, so WordPress saw an anonymous request (HTTP 401). This is not a password problem. If the site is behind Cloudflare, add a WAF "Skip" rule for /wp-json/jobcapture/* (Security → WAF → Custom rules → Skip → all remaining custom + managed rules); on nginx/FastCGI forward it with `fastcgi_param HTTP_AUTHORIZATION $http_authorization;`, or on Apache add `SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1`. Then retry';
         }
 
         // Header arrived → WordPress genuinely rejected the credential.
