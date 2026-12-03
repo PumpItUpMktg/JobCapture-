@@ -3,6 +3,7 @@
 use App\Enums\ProductPlan;
 use App\Enums\SiteStatus;
 use App\Enums\UserRole;
+use App\Integrations\Wordpress\WordpressClientFactory;
 use App\JobCapture\Onboarding\JobCaptureOnboarder;
 use App\Models\Account;
 use App\Models\Site;
@@ -12,7 +13,7 @@ use App\Operator\Controls\WordpressConnector;
 beforeEach(function () {
     // Fake the shared WP-prep seam (no live WordPress in tests); $ok toggles connect, and a successful
     // connect marks the site connected for isConnected()/activation.
-    $this->prep = new class(app(WordpressConnector::class)) extends WordpressPrep
+    $this->prep = new class(app(WordpressConnector::class), app(WordpressClientFactory::class)) extends WordpressPrep
     {
         public bool $ok = true;
 

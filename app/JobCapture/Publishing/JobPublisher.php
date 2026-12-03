@@ -47,14 +47,6 @@ final class JobPublisher
             'last_publish_error' => null,
         ])->save();
 
-        // Tell IndexNow (Bing/Yandex/…) to crawl the new job URL — same publish-time hook + config gate as
-        // §2 content publishing. Off the critical path; a failed ping never affects the publish.
-        if (config('services.indexnow.ping_on_publish')) {
-        }
-
-        // The pages that show this job (its services' pages, the location pages nearby) render at push time,
-        // so they are re-pushed — debounced per site, once per batch, after a short delay.
-
         // Publish-day share: the job goes to its location's GBP and the site's Pages (the approval that
         // got it here is the approval). Idempotent per channel — a re-push never re-shares.
         if ((bool) config('jobcapture.social.enabled', true)) {
