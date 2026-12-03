@@ -18,9 +18,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('keywords', function (Blueprint $table): void {
-            $table->boolean('is_grid_keyword')->default(false)->index();
-        });
 
         Schema::table('locations', function (Blueprint $table): void {
             $table->decimal('grid_spacing_miles', 4, 2)->nullable();
@@ -29,9 +26,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('keywords', function (Blueprint $table): void {
-            $table->dropColumn('is_grid_keyword');
-        });
 
         Schema::table('locations', function (Blueprint $table): void {
             $table->dropColumn('grid_spacing_miles');
