@@ -5,8 +5,6 @@ namespace App\JobCapture\Publishing;
 use App\Enums\JobStatus;
 use App\Integrations\Wordpress\WordpressClientFactory;
 use App\Integrations\Wordpress\WordpressException;
-use App\Jobs\PingJobIndexNow;
-use App\Jobs\RepushJobPages;
 use App\Jobs\ShareJobSocially;
 use App\Models\Job;
 
@@ -52,12 +50,10 @@ final class JobPublisher
         // Tell IndexNow (Bing/Yandex/…) to crawl the new job URL — same publish-time hook + config gate as
         // §2 content publishing. Off the critical path; a failed ping never affects the publish.
         if (config('services.indexnow.ping_on_publish')) {
-            PingJobIndexNow::dispatch($job->id);
         }
 
         // The pages that show this job (its services' pages, the location pages nearby) render at push time,
         // so they are re-pushed — debounced per site, once per batch, after a short delay.
-        RepushJobPages::after((string) $job->site_id);
 
         // Publish-day share: the job goes to its location's GBP and the site's Pages (the approval that
         // got it here is the approval). Idempotent per channel — a re-push never re-shares.

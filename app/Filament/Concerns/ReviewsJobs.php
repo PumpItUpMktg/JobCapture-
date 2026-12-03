@@ -2,8 +2,6 @@
 
 namespace App\Filament\Concerns;
 
-use App\Integrations\Places\PlaceCandidate;
-use App\Integrations\Places\PlacesProvider;
 use App\JobCapture\Capture\CouldNotPlaceJobException;
 use App\JobCapture\Capture\CsvJobImporter;
 use App\JobCapture\Capture\ManualJobData;
@@ -348,10 +346,9 @@ trait ReviewsJobs
             return [];
         }
 
-        return collect(app(PlacesProvider::class)->search($query))
-            ->map(fn (PlaceCandidate $candidate): string => trim($candidate->address !== '' ? $candidate->address : $candidate->name))
-            ->filter()
-            ->unique()->take(6)->values()->all();
+        // No address-suggestion provider in v1 (Launchpad used Google Places here); the operator types the
+        // address and the geocoder resolves it. The hook stays so a provider can be bound later.
+        return [];
     }
 
     /** Fill the address from a chosen suggestion. */

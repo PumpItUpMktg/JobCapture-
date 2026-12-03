@@ -3,9 +3,7 @@
 namespace App\Operator;
 
 use App\Http\Middleware\EnsureTenantSelected;
-use App\Models\Scopes\SiteScope;
 use App\Models\Site;
-use App\Models\SiteBranding;
 use App\Support\CurrentSite;
 
 /**
@@ -77,16 +75,9 @@ class ActiveTenant
         ];
     }
 
-    /** The site's own uploaded logo (SiteBranding.logo_set) → its Account's logo → null. */
+    /** The Account's logo, or null — the only brand asset a Job Capture tenant carries. */
     private function logoUrl(Site $site): ?string
     {
-        $branding = SiteBranding::withoutGlobalScope(SiteScope::class)->where('site_id', $site->id)->first();
-        $set = is_array($branding?->logo_set) ? $branding->logo_set : [];
-        $siteLogo = trim((string) ($set['url'] ?? ''));
-        if ($siteLogo !== '') {
-            return $siteLogo;
-        }
-
         $accountLogo = trim((string) ($site->account->logo_url ?? ''));
 
         return $accountLogo !== '' ? $accountLogo : null;

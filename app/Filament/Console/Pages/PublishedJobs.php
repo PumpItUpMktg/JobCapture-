@@ -3,13 +3,9 @@
 namespace App\Filament\Console\Pages;
 
 use App\Enums\JobStatus;
-use App\Integrations\SearchConsole\SitemapSubmitter;
-use App\JobCapture\Metrics\JobMetrics;
 use App\JobCapture\Review\JobStorefrontResolver;
 use App\Jobs\PublishJob;
-use App\Jobs\SubmitSitemap;
 use App\Jobs\UnpublishJob;
-use App\Jobs\WarmLiveMetrics;
 use App\Models\Job;
 use App\Models\Location;
 use App\Models\Scopes\SiteScope;
@@ -20,7 +16,6 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -61,7 +56,6 @@ class PublishedJobs extends ConsolePage
     {
         // Live cards read WARMED metrics only (zero outbound HTTP in the render path); queue one throttled
         // warm pass so the caches the next load reads are populated off-request.
-        $this->warmMetrics();
 
         return $this->cards([JobStatus::Published->value]);
     }
@@ -115,64 +109,6 @@ class PublishedJobs extends ConsolePage
      * Take a live job DOWN from WordPress (pull the post) and park it as approved-but-not-live, so it leaves
      * the published grid but stays re-pushable. Best-effort pull-down via the §2 UnpublishJob (idempotent).
      */
-    /**
-     * Submit the site's sitemap INDEX (/sitemap.xml — which now includes the `/sitemap-jobs.xml` child) to
-     * Google Search Console, so Google discovers and crawls the published job pages. Free (no DataForSEO);
-     * reuses {@see SitemapSubmitter} verbatim. Submitting the index covers the jobs child — Google follows
-     * the index to its children — so there is no separate jobs-sitemap submission.
-     */
-    public function submitSitemap(): void
-    {
-        if (! $this->can(Capability::PublishContent) || $this->siteId === null) {
-            return;
-        }
-        $site = Site::withoutGlobalScopes()->find($this->siteId);
-        if ($site === null) {
-            return;
-        }
-
-        // Preflight is HTTP-free (a grant/property check + a domain check) so the operator gets immediate
-        // feedback; only the actual GSC submit (an outbound PUT + status read) runs off-request via the job.
-        $submitter = app(SitemapSubmitter::class);
-        if (! $submitter->connected($site)) {
-            Notification::make()->warning()->title('Could not submit sitemap')
-                ->body('Connect Search Console for this site first (Connections → Connect Google, then pick its GSC property).')
-                ->send();
-
-            return;
-        }
-        if ($submitter->sitemapUrl($site) === null) {
-            Notification::make()->warning()->title('Could not submit sitemap')->body('This site has no domain URL set.')->send();
-
-            return;
-        }
-
-        SubmitSitemap::dispatch((string) $site->id);
-
-        Notification::make()->success()
-            ->title('Submitting sitemap to Google')
-            ->body('Submitting /sitemap.xml (this includes the jobs sitemap) in the background — Google is told to crawl the published job pages. Indexing can take days.')
-            ->send();
-    }
-
-    /**
-     * Queue one metrics warm pass for the active site, throttled to at most once per two minutes by a
-     * hold-and-expire cache lock (the {@see WarmLiveMetrics} job is also ShouldBeUnique). Shares the lock
-     * key with the content Published board so the two surfaces don't double-warm one site.
-     */
-    private function warmMetrics(): void
-    {
-        if ($this->siteId === null) {
-            return;
-        }
-
-        $lock = Cache::lock('warm-live-metrics:'.$this->siteId, 120);
-        if ($lock->get()) {
-            // Intentionally NOT released — the 120s TTL is the throttle window.
-            WarmLiveMetrics::dispatch($this->siteId);
-        }
-    }
-
     public function takeDown(string $id): void
     {
         if (! $this->can(Capability::PublishContent)) {
@@ -253,7 +189,7 @@ class PublishedJobs extends ConsolePage
             // Live tracking — index / GSC / GA4 — only for jobs that are actually live on WordPress. Job
             // pages are proof content, not keyword targets, so there is deliberately no ranking block.
             // cacheOnly: the render path reads warmed values only — never an outbound GSC/GA4 call inline.
-            'metrics' => $job->status === JobStatus::Published ? app(JobMetrics::class)->for($job, cacheOnly: true) : null,
+            'metrics' => null,
         ];
     }
 

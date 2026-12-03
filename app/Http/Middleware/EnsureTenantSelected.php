@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Filament\Resources\SiteResource;
+use App\Filament\Console\Pages\JobCaptureSetup;
 use App\Models\User;
 use App\Operator\ActiveTenant;
 use Closure;
@@ -35,7 +35,7 @@ class EnsureTenantSelected
         // hidden) — a non-member ?site never renders.
         $requested = $request->query('site');
         if (is_string($requested) && $requested !== '' && $user instanceof User && ! $user->canSeeSite($requested)) {
-            return redirect(SiteResource::getUrl('index'));
+            return redirect(JobCaptureSetup::getUrl());
         }
 
         if ($this->tenant->has()) {
@@ -57,7 +57,7 @@ class EnsureTenantSelected
             return $next($request);
         }
 
-        return redirect(SiteResource::getUrl('index'));
+        return redirect(JobCaptureSetup::getUrl());
     }
 
     /** The Lobby + Portfolio picker + create-site + logout stay reachable with no tenant selected. */

@@ -6,12 +6,10 @@ use App\Enums\SocialNetwork;
 use App\Enums\SocialPostStatus;
 use App\Enums\SocialTrigger;
 use App\Jobs\SendSocialPost;
-use App\Models\Content;
 use App\Models\Job;
 use App\Models\Scopes\SiteScope;
 use App\Models\SocialChannel;
 use App\Models\SocialPost;
-use App\Models\SocialSuggestion;
 use App\Social\Provider\SocialProvider;
 use App\Social\Provider\SocialProviderException;
 use Illuminate\Support\Carbon;
@@ -71,44 +69,6 @@ final class SocialSharer
      * @param  string|null  $lead  a line the composer puts first (the rain rule's storm line)
      * @return list<SocialPost>
      */
-    /**
-     * @param  Carbon|null  $at  when the shares should go (the planner's date); null = now, capped channels slide
-     * @param  array<string, array{lead?: string|null, link?: string|null}>|null  $perChannel  channel id → the
-     *                                                                                         planner's spotlight for that channel: its own opening line and, on GBP, the page the button opens
-     */
-    public function sharePost(Content $post, SocialTrigger $trigger, ?array $snapshot = null, ?array $networks = null, ?array $locationIds = null, ?SocialSuggestion $suggestion = null, ?string $lead = null, ?Carbon $at = null, ?array $perChannel = null): array
-    {
-        $channels = $this->channels((string) $post->site_id);
-        if ($channels->isEmpty()) {
-            return [];
-        }
-        if ($trigger === SocialTrigger::PostRefreshed && ! $this->refreshIsNew($post)) {
-            return [];
-        }
-        $out = [];
-        foreach ($channels as $channel) {
-            if ($networks !== null && ! in_array($channel->network, $networks, true)) {
-                continue;
-            }
-            if ($channel->network->perLocation()) {
-                if ($channel->location_id === null) {
-                    continue;   // a GBP profile the sync could not tie to a location never receives a share
-                }
-                if ($locationIds !== null && ! in_array($channel->location_id, $locationIds, true)) {
-                    continue;
-                }
-            }
-            if (! $this->allowed($channel, SocialPost::SUBJECT_POST, (string) $post->id, $trigger)) {
-                continue;
-            }
-            $own = $perChannel[(string) $channel->id] ?? [];
-            $copy = $this->composer->post($post, $channel->network, $trigger, $own['lead'] ?? $lead, $own['link'] ?? null);
-            $out[] = $this->queue($channel, SocialPost::SUBJECT_POST, (string) $post->id, $trigger, $copy, $snapshot, $suggestion, $at);
-        }
-
-        return $out;
-    }
-
     /**
      * Push one queued row through the provider; `sent` with the provider's id, or `failed` with the message.
      * A job share that sat in the queue past `stale_after_days` (a capped channel's backlog) is skipped, not
@@ -201,31 +161,14 @@ final class SocialSharer
         };
     }
 
-    /** A refresh share only fires when the post's question refresh landed after its last share. */
-    private function refreshIsNew(Content $post): bool
-    {
-        $meta = is_array($post->meta) ? $post->meta : [];
-        $refreshedAt = $meta['question_refresh']['refreshed_at'] ?? null;
-        if (! is_string($refreshedAt) || $refreshedAt === '') {
-            return false;
-        }
-        $last = SocialPost::withoutGlobalScope(SiteScope::class)
-            ->where('subject_type', SocialPost::SUBJECT_POST)
-            ->where('subject_id', $post->id)
-            ->whereIn('status', [SocialPostStatus::Queued->value, SocialPostStatus::Sent->value])
-            ->max('created_at');
-
-        return $last === null || Carbon::parse($refreshedAt)->greaterThan(Carbon::parse((string) $last));
-    }
-
     /** @param  array<string, mixed>|null  $snapshot */
-    private function queue(SocialChannel $channel, string $subjectType, string $subjectId, SocialTrigger $trigger, SocialCopy $copy, ?array $snapshot, ?SocialSuggestion $suggestion = null, ?Carbon $at = null): SocialPost
+    private function queue(SocialChannel $channel, string $subjectType, string $subjectId, SocialTrigger $trigger, SocialCopy $copy, ?array $snapshot, ?Carbon $at = null): SocialPost
     {
         $when = $this->slot($channel, $at);
         $post = SocialPost::withoutGlobalScope(SiteScope::class)->create([
             'site_id' => $channel->site_id,
             'social_channel_id' => $channel->id,
-            'social_suggestion_id' => $suggestion?->id,
+
             'subject_type' => $subjectType,
             'subject_id' => $subjectId,
             'network' => $channel->network,

@@ -3,13 +3,10 @@
 use App\Enums\JobSource;
 use App\Enums\JobStatus;
 use App\Enums\SizeTier;
-use App\Models\Content;
 use App\Models\Job;
 use App\Models\JobCity;
 use App\Models\JobCounty;
 use App\Models\Site;
-use App\PageBuilder\Entities\EntityResolver;
-use App\PageBuilder\Validation\ValidationContext;
 use App\Support\CurrentSite;
 
 /** The capture record lives in `job_captures`, never the queue's `jobs` table. */
@@ -66,15 +63,4 @@ test('a city belongs to its county and both carry a size tier', function () {
     expect($city->county->is($county))->toBeTrue()
         ->and($city->size_tier)->toBe(SizeTier::Medium)
         ->and($county->size_tier)->toBe(SizeTier::Large);
-});
-
-test('EntityResolver jobcapture.radius counts only PUBLISHED jobs for the site', function () {
-    $site = Site::factory()->create();
-    Job::factory()->published()->count(2)->create(['site_id' => $site->id]);
-    Job::factory()->create(['site_id' => $site->id]);                  // captured — not published
-    Job::factory()->published()->create();                            // a different tenant — excluded
-
-    $context = new ValidationContext(Content::factory()->create(['site_id' => $site->id]));
-
-    expect(app(EntityResolver::class)->count('jobcapture.radius', $context))->toBe(2);
 });

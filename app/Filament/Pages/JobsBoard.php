@@ -35,7 +35,7 @@ class JobsBoard extends Page
 
     protected static ?string $navigationLabel = 'Jobs';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Build';
+    protected static string|\UnitEnum|null $navigationGroup = 'Jobs';
 
     protected static ?string $slug = 'jobs';
 

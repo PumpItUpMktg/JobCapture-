@@ -2,7 +2,6 @@
 
 namespace App\JobCapture\Publishing;
 
-use App\Locations\Sources\TownSourceResolver;
 use App\Models\CoverageArea;
 use App\Models\Job;
 use App\Models\Scopes\SiteScope;
@@ -71,7 +70,21 @@ final class JobMetaBlobAssembler
                 ->first(fn (CoverageArea $a): bool => mb_strtolower(trim((string) $a->name)) === $key);
         }
 
-        return TownSourceResolver::forPage($area);
+        // The town's curated local sources (label + https url), at most three — what Launchpad's
+        // TownSourceResolver::forPage returned; inlined here so the job blob needs no location-page code.
+        if ($area === null || ! is_array($area->local_sources)) {
+            return [];
+        }
+        $out = [];
+        foreach ($area->local_sources as $source) {
+            $url = trim((string) ($source['url'] ?? ''));
+            $label = trim((string) ($source['label'] ?? ''));
+            if ($url !== '' && $label !== '' && str_starts_with($url, 'https://')) {
+                $out[] = ['label' => $label, 'url' => $url];
+            }
+        }
+
+        return array_slice($out, 0, 3);
     }
 
     /** @return list<array{key: string, url: string, alt: string, primary: bool}> */
