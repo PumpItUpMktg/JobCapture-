@@ -11,29 +11,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * @property SiteStatus $status
  * @property ProductPlan $product
  * @property int|null $budget_ceiling
- * @property int $review_backlog_count persisted portfolio-health counter — contents in needs_review (see SiteHealthCounters)
- * @property int $render_failed_count persisted counter — contents in render_failed
- * @property int $publish_failed_count persisted counter — contents in publish_failed
- * @property int $compromised_count persisted counter — connections flagged compromised
- * @property int|null $review_body_min_length per-tenant override for the review submission min body length
- * @property bool $review_reminders_enabled per-tenant toggle for day-3/day-10 review-request reminders
- * @property int|null $silo_own_page_bar
  * @property array<string, int>|null $coverage_thresholds
- * @property array{indexed_pct?: float, stale_days?: int}|null $tier_gate
- * @property list<string>|null $brands the brands the tenant installs / carries (one dealer-locator search each)
- * @property list<string>|null $link_lanes the local-opportunity lanes to search (null = all)
  * @property int|null $sponsorship_budget_min dollars per year
  * @property int|null $sponsorship_budget_max
- * @property int $outreach_monthly_cap outreach emails per calendar month — a hard ceiling, default 20
  * @property string|null $outreach_from_email the sender, on the tenant's own domain — never anything else
  * @property string|null $outreach_from_name
- * @property array{enabled?: bool, batch?: int, stale_days?: int}|null $publish_drip
  * @property string|null $domain_url
  * @property string|null $gsc_property Search Console property to query for this tenant (from the shared Google grant)
  * @property string|null $bing_site_url Bing Webmaster Tools verified site URL to query for this tenant (agency BWT API key)
@@ -41,18 +28,13 @@ use Illuminate\Support\Carbon;
  * @property string|null $ga4_property GA4 property id to query for this tenant (from the shared Google grant)
  * @property string $brand_name
  * @property string|null $header_tone_override operator override for the header bar: 'light' | 'dark' | null (auto from logo)
- * @property bool $weather_alert per-tenant opt-in for the severe-weather (rain) header bar
- * @property bool $air_card per-tenant opt-in for the local air-quality card (the theme's Local conditions part)
- * @property Carbon|null $chrome_synced_at when the header/footer chrome was last pushed to WordPress
  * @property string|null $chrome_synced_hash fingerprint of the last-pushed profile (drift detection)
- * @property bool $offers_emergency
  * @property string|null $phone corporate/main business phone (intake) — the site-wide number
  * @property string|null $emergency_phone corporate after-hours line (intake)
  * @property string|null $corporate_street corporate/site-wide address (intake), distinct from any Location's NAP
  * @property string|null $corporate_city
  * @property string|null $corporate_state
  * @property string|null $corporate_postal_code
- * @property bool $use_logo_colors
  * @property string|null $license_number trust fact (gathering relay) — manual or interview-seeded
  * @property bool|null $insured trust fact — null = unknown, distinct from "no"
  * @property int|null $years_in_business trust fact
@@ -133,31 +115,13 @@ class Site extends Model
     protected function casts(): array
     {
         return [
-            'brands' => 'array',
-            'link_lanes' => 'array',
-            'outreach_monthly_cap' => 'integer',
             'slug_conventions' => 'array',
             'status' => SiteStatus::class,
             'product' => ProductPlan::class,
-            'offers_emergency' => 'boolean',
-            'weather_alert' => 'boolean',
-            'air_card' => 'boolean',
-            'chrome_synced_at' => 'datetime',
-            'chrome_stale' => 'boolean',
-            'use_logo_colors' => 'boolean',
             'budget_ceiling' => 'integer',
-            'review_body_min_length' => 'integer',
-            'review_reminders_enabled' => 'boolean',
-            'silo_own_page_bar' => 'integer',
             'coverage_thresholds' => 'array',
-            'tier_gate' => 'array',
-            'publish_drip' => 'array',
             'insured' => 'boolean',
             'years_in_business' => 'integer',
-            'review_backlog_count' => 'integer',
-            'render_failed_count' => 'integer',
-            'publish_failed_count' => 'integer',
-            'compromised_count' => 'integer',
         ];
     }
 }
