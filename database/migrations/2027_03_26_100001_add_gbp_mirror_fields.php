@@ -1,6 +1,5 @@
 <?php
 
-use App\Citations\NapProfileHydrator;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -23,9 +22,6 @@ return new class extends Migration
             $table->string('website')->nullable()->after('gbp_url');
         });
 
-        Schema::table('location_nap_profiles', function (Blueprint $table): void {
-            $table->jsonb('gbp_synced')->nullable()->after('photo_urls');
-        });
     }
 
     public function down(): void
@@ -34,8 +30,5 @@ return new class extends Migration
             $table->dropColumn('website');
         });
 
-        Schema::table('location_nap_profiles', function (Blueprint $table): void {
-            $table->dropColumn('gbp_synced');
-        });
     }
 };
