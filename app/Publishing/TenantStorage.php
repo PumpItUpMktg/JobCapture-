@@ -87,6 +87,7 @@ class TenantStorage
     public function diskForAccount(?string $accountId): FilesystemAdapter
     {
         $target = $accountId !== null ? $this->target($accountId) : ['bucket' => null, 'url' => null];
+
         return $target['bucket'] === null
             ? Storage::disk(self::DISK)
             : ($this->disks[$target['bucket']] ??= $this->build($target['bucket'], $target['url']));
