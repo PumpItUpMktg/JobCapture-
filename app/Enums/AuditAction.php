@@ -18,4 +18,5 @@ enum AuditAction: string
     case DeadLinkOverride = 'dead_link_override';
     case TechMoved = 'tech_moved';
     case TechRemoved = 'tech_removed';
+    case PermissionChanged = 'permission_changed';
 }
