@@ -156,11 +156,13 @@ it('lets an Owner manage their own devices and people, not another company’s',
     $page->signOut($theirs->id);
     $page->lock($theirs->user_id);
     $page->signOut($mine->id);
+    // Read the page as the Owner before the API calls below, which make the phone's tech the request user.
+    $people = collect($page->people)->pluck('name');
 
     $this->getJson('/capture/api/jobs', ['Authorization' => 'Bearer '.$theirToken])->assertOk();
     $this->getJson('/capture/api/jobs', ['Authorization' => 'Bearer '.$mineToken])->assertUnauthorized();
     expect($theirs->user->fresh()->isLocked())->toBeFalse()
-        ->and(collect($page->people)->pluck('name'))->toContain('Mine')->not->toContain('Theirs');
+        ->and($people)->toContain('Mine')->not->toContain('Theirs');
 });
 
 it('never lets a Manager lock an Owner, or anyone lock themselves', function () {
