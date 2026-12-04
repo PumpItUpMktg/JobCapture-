@@ -6,6 +6,7 @@ use App\Casts\EncryptedCoordinate;
 use App\Enums\ConsentStatus;
 use App\Enums\JobSource;
 use App\Enums\JobStatus;
+use App\Media\JobMediaMirror;
 use App\Models\Concerns\BelongsToSite;
 use Database\Factories\JobFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -81,6 +82,22 @@ class Job extends Model
     public const MAX_PHOTOS = 3;
 
     protected $guarded = [];
+
+    /** Photos mirror into `media` after every save; a deleted job takes its media with it (and back on restore). */
+    protected static function booted(): void
+    {
+        static::saved(function (Job $job): void {
+            if ($job->wasRecentlyCreated || $job->wasChanged('photos')) {
+                app(JobMediaMirror::class)->sync($job);
+            }
+        });
+        static::deleted(function (Job $job): void {
+            if (! $job->isForceDeleting()) {
+                app(JobMediaMirror::class)->jobDeleted($job);
+            }
+        });
+        static::restoring(fn (Job $job) => app(JobMediaMirror::class)->jobRestoring($job));
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -205,6 +205,12 @@ return [
         'login_code_ttl' => (int) env('JOB_CAPTURE_LOGIN_CODE_TTL', 15),
     ],
 
+    // Media: the largest video a tech may upload, in megabytes. Videos are stored as recorded (no re-encode),
+    // with location and device metadata stripped. Deleted media is purged after 30 days (pumpitup/media Retention).
+    'media' => [
+        'max_video_mb' => (int) env('JOBCAPTURE_MAX_VIDEO_MB', 500),
+    ],
+
     // Joby intake: a lead moving into the tenant's completed status imports as a captured job.
     'joby' => [
         'events' => ['lead.status_changed'],
