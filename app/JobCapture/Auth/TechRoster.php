@@ -45,7 +45,7 @@ final class TechRoster
             return self::INACTIVE;
         }
 
-        return $device->token_hash !== null ? self::ACTIVE : self::INVITED;
+        return $device->personal_access_token_id !== null || $device->token_hash !== null ? self::ACTIVE : self::INVITED;
     }
 
     public static function statusLabel(string $status): string
@@ -103,7 +103,10 @@ final class TechRoster
     /** The phone stops working at once. */
     public function revoke(TechDevice $device): void
     {
-        $this->unlocked(fn () => $device->forceFill(['revoked_at' => now()])->save());
+        $this->unlocked(function () use ($device): void {
+            $device->forceFill(['revoked_at' => now()])->save();
+            $this->authenticator->dropToken($device);
+        });
     }
 
     /**
@@ -129,7 +132,10 @@ final class TechRoster
      */
     public function reactivate(TechDevice $device): array
     {
-        $this->unlocked(fn () => $device->forceFill(['revoked_at' => null, 'token_hash' => null])->save());
+        $this->unlocked(function () use ($device): void {
+            $device->forceFill(['revoked_at' => null])->save();
+            $this->authenticator->dropToken($device);
+        });
 
         return $this->issue($device);
     }

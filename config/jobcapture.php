@@ -211,4 +211,11 @@ return [
         'signature_header' => env('JOBCAPTURE_JOBY_SIGNATURE_HEADER', 'X-Joby-Webhook-Signature'),
         'max_photos' => (int) env('JOBCAPTURE_JOBY_MAX_PHOTOS', 3),
     ],
+
+    // Requests per minute before a 429. Sign-in counts per network address and per device; the API per device.
+    'rate_limits' => [
+        'sign_in_per_minute' => (int) env('JOBCAPTURE_SIGN_IN_PER_MINUTE', 10),
+        'sign_in_per_device_per_minute' => (int) env('JOBCAPTURE_SIGN_IN_PER_DEVICE_PER_MINUTE', 5),
+        'api_per_minute' => (int) env('JOBCAPTURE_API_PER_MINUTE', 120),
+    ],
 ];

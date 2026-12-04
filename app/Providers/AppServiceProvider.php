@@ -21,15 +21,18 @@ use App\Social\Provider\UploadPostSocialProvider;
 use App\Support\CurrentSite;
 use App\Support\Database\LegacyMigrationAdopter;
 use App\Support\Tenancy\ResetTenantOnJobBoundary;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -100,6 +103,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->configureRateLimits();
+
         // A database built before the schema was consolidated is bridged before `migrate` computes what is
         // pending, so a deploy needs no extra command. No-op on a fresh or already-adopted database.
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
@@ -133,6 +138,26 @@ class AppServiceProvider extends ServiceProvider
                 'from' => $user->getRawOriginal('role'),
                 'to' => $user->role->value,
             ]);
+        });
+    }
+
+    /**
+     * Capture sign-in (request a code, redeem it) is limited per network address and per device, so a code
+     * can't be guessed by brute force; the capture API is limited per signed-in device. Over the limit = 429.
+     */
+    private function configureRateLimits(): void
+    {
+        RateLimiter::for('capture-sign-in', fn (Request $request): array => [
+            Limit::perMinute((int) config('jobcapture.rate_limits.sign_in_per_minute', 10))->by('ip:'.$request->ip()),
+            Limit::perMinute((int) config('jobcapture.rate_limits.sign_in_per_device_per_minute', 5))
+                ->by('device:'.(string) $request->input('device')),
+        ]);
+
+        RateLimiter::for('capture-api', function (Request $request): Limit {
+            $device = $request->attributes->get('tech_device');
+
+            return Limit::perMinute((int) config('jobcapture.rate_limits.api_per_minute', 120))
+                ->by($device !== null ? 'device:'.$device->getKey() : 'ip:'.$request->ip());
         });
     }
 }

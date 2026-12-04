@@ -24,7 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string|null $phone
  * @property string|null $email
- * @property string|null $token_hash
+ * @property string|null $token_hash pre-Sanctum token hash; adopted into Sanctum on first use
+ * @property int|null $personal_access_token_id the device's Sanctum token
  * @property string|null $login_code_hash
  * @property Carbon|null $login_code_expires_at
  * @property Carbon|null $last_active_at

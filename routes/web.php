@@ -17,10 +17,12 @@ Route::get('capture/sw.js', [CapturePageController::class, 'serviceWorker'])->na
 // behind the device-token middleware, which binds the tenant from the token. Photos post base64 from the
 // phone's offline queue.
 Route::prefix('capture/api')->group(function (): void {
-    Route::post('auth/request-code', [CaptureController::class, 'requestCode']);
-    Route::post('auth/redeem', [CaptureController::class, 'redeem']);
+    Route::middleware('throttle:capture-sign-in')->group(function (): void {
+        Route::post('auth/request-code', [CaptureController::class, 'requestCode']);
+        Route::post('auth/redeem', [CaptureController::class, 'redeem']);
+    });
 
-    Route::middleware('tech.device')->group(function (): void {
+    Route::middleware(['tech.device', 'throttle:capture-api'])->group(function (): void {
         Route::get('jobs', [CaptureController::class, 'index']);
         Route::get('options', [CaptureController::class, 'options']);
         Route::post('jobs', [CaptureController::class, 'store']);

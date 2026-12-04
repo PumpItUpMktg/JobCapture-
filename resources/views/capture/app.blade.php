@@ -425,7 +425,9 @@
       const device = $('#device').value.trim(); if (!device) return toast('Enter your device id');
       localStorage.setItem(K.device, device);
       const r = await api('/auth/request-code', { method: 'POST', json: { device } });
-      $('#login-msg').textContent = r.ok ? 'Code sent — check your texts.' : 'That device wasn’t recognised.';
+      if (r.status === 429) { $('#login-msg').textContent = 'Too many tries. Wait a minute and try again.'; return; }
+      const body = r.ok ? await r.json().catch(() => ({})) : {};
+      $('#login-msg').textContent = r.ok ? (body.delivered ? 'Code sent. Check your email.' : 'Ask your manager for a sign-in code.') : 'That device wasn’t recognised.';
     });
     $('#sign-in').addEventListener('click', async () => {
       const device = $('#device').value.trim(); const code = $('#code').value.trim();

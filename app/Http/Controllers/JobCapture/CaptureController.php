@@ -6,6 +6,7 @@ use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateTechDevice;
 use App\JobCapture\Auth\DeviceAuthenticator;
+use App\JobCapture\Auth\TechInviteNotifier;
 use App\JobCapture\Capture\CaptureData;
 use App\JobCapture\Capture\CaptureIntake;
 use App\JobCapture\Types\JobTypeVocabulary;
@@ -25,7 +26,7 @@ use Illuminate\Http\Request;
 class CaptureController extends Controller
 {
     /** POST /capture/api/auth/request-code — issue a login code for a device (magic-link entry point). */
-    public function requestCode(Request $request, DeviceAuthenticator $auth): JsonResponse
+    public function requestCode(Request $request, DeviceAuthenticator $auth, TechInviteNotifier $notifier): JsonResponse
     {
         $device = $this->findDevice($request->input('device'));
         if ($device === null || ! $device->isActive()) {
@@ -34,8 +35,10 @@ class CaptureController extends Controller
 
         $code = $auth->issueLoginCode($device);
 
-        // Delivery (SMS / email magic link) is wired later; the code is only echoed in local/testing.
-        $payload = ['message' => 'Code sent.'];
+        // Emailed with the sign-in link when the tech has an address; otherwise their manager issues one from
+        // the console. The code itself is only echoed in local/testing.
+        $delivered = $notifier->send($device, $code, url('/capture').'?device='.$device->id);
+        $payload = ['message' => $delivered ? 'Code sent.' : 'Ask your manager for a sign-in code.', 'delivered' => $delivered];
         if (app()->environment('local', 'testing')) {
             $payload['code'] = $code;
         }
