@@ -16,6 +16,7 @@ test('sign-in links use the configured app domain and media links the configured
     Mail::fake();
     config(['app.url' => 'https://piu-jobcapture.com']);
     URL::forceRootUrl('https://piu-jobcapture.com');
+    URL::forceHttps(); // what AppServiceProvider does in production
     config(['filesystems.disks.r2.url' => 'https://media.piu-jobcapture.com']);
     Storage::forgetDisk('r2');
 
