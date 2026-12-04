@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 /** Every model in app/Models that holds a tenant's rows (uses BelongsToSite). */
 function tenantModels(): array
 {
-    return collect(glob(app_path('Models/*.php')))
+    return collect(glob(dirname(__DIR__, 3).'/app/Models/*.php')) // datasets resolve before the app boots
         ->map(fn (string $file): string => 'App\\Models\\'.Str::before(basename($file), '.php'))
         ->filter(fn (string $class): bool => is_subclass_of($class, Model::class)
             && in_array(BelongsToSite::class, class_uses_recursive($class), true))
