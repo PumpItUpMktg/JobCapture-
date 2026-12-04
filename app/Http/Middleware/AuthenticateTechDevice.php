@@ -28,6 +28,10 @@ class AuthenticateTechDevice
     {
         $token = $request->bearerToken() ?? $request->header('X-Device-Token');
 
+        // The token alone decides the tenant: drop any lock left by earlier work in this process (a long-lived
+        // worker, or a test making several requests) before the device is looked up and touched.
+        CurrentSite::clear();
+
         $device = is_string($token) ? $this->authenticator->resolveToken($token) : null;
         if ($device === null) {
             return response()->json(['message' => 'Unauthenticated device.'], Response::HTTP_UNAUTHORIZED);
