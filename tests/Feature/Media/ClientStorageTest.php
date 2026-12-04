@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 beforeEach(function (): void {
     // A real (local) main bucket, so dedicated buckets can be told apart: each is a folder beside it.
     $this->root = storage_path('framework/testing/r2-'.uniqid());
-    config(['filesystems.disks.r2' => ['driver' => 'local', 'root' => $this->root, 'url' => 'https://media.piu-jobcapture.com', 'throw' => false]]);
+    config(['filesystems.disks.r2' => ['driver' => 'local', 'root' => $this->root, 'url' => 'https://media.sandhogworks.com', 'throw' => false]]);
     Storage::forgetDisk('r2');
 });
 
@@ -45,7 +45,7 @@ test('new files land in one folder per client company, and links use the media d
 
     expect($key)->toBe('clients/'.$site->account_id.'/sites/'.$site->id.'/jobs/'.$job->id.'/1.jpg')
         ->and(Storage::disk('r2')->exists($key))->toBeTrue()
-        ->and(PhotoUrl::for($key))->toBe('https://media.piu-jobcapture.com/'.$key);
+        ->and(PhotoUrl::for($key))->toBe('https://media.sandhogworks.com/'.$key);
 
     $library = app(TenantStorage::class)->putForLibrary(Account::query()->findOrFail($site->account_id), 'abc.jpg', 'x');
     expect($library)->toBe('clients/'.$site->account_id.'/library/abc.jpg');
@@ -64,7 +64,7 @@ test('a client with a dedicated bucket stores and serves from it; others stay in
         ->and(Storage::disk('r2')->exists($key))->toBeFalse()
         ->and(Storage::disk('r2')->exists($otherKey))->toBeTrue()
         ->and(PhotoUrl::for($key))->toBe('https://media.acme-roofing.com/'.$key)
-        ->and(PhotoUrl::for($otherKey))->toStartWith('https://media.piu-jobcapture.com/clients/');
+        ->and(PhotoUrl::for($otherKey))->toStartWith('https://media.sandhogworks.com/clients/');
 });
 
 test('old files move into client folders without breaking live links, then the old copies are cleaned up', function () {
