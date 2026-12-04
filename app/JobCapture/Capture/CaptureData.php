@@ -30,5 +30,7 @@ final class CaptureData
         public readonly ?string $address = null,
         /** When the work was actually done (Y-m-d) — a past job's real date, not the capture date. */
         public readonly ?string $performedAt = null,
+        /** The phone's idempotency key for this capture: re-sending the same key never makes a second job. */
+        public readonly ?string $clientRef = null,
     ) {}
 }
