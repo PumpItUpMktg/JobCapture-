@@ -27,8 +27,9 @@ afterEach(fn () => CurrentSite::clear());
 function syncToken(TechDevice $device): string
 {
     $auth = app(DeviceAuthenticator::class);
+    $code = $auth->issueLoginCode($device); // before fresh(): the reloaded device must carry the new code
 
-    return (string) $auth->redeemLoginCode($device->fresh(), $auth->issueLoginCode($device));
+    return (string) $auth->redeemLoginCode($device->fresh(), $code);
 }
 
 /** Send one raw chunk the way the phone does. */
