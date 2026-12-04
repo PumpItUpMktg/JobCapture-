@@ -36,7 +36,7 @@ it('imports one captured job per valid row', function () {
         ->and($result['skipped'])->toBe([])
         ->and(Job::withoutGlobalScopes()->where('site_id', $site->id)->count())->toBe(2);
 
-    $jane = Job::withoutGlobalScopes()->where('client_name_full', 'Jane Homeowner')->first();
+    $jane = Job::withoutGlobalScopes()->get()->firstWhere('client_name_full', 'Jane Homeowner');
     expect($jane->client_name_display)->toBe('Jane H.')
         ->and($jane->performed_at->toDateString())->toBe('2025-06-01')
         ->and($jane->jobTypes()->pluck('label')->all())->toEqualCanonicalizing(['Sump Pump', 'French Drain']);

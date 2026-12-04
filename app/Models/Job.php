@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedCoordinate;
+use App\Enums\ConsentStatus;
 use App\Enums\JobSource;
 use App\Enums\JobStatus;
 use App\Models\Concerns\BelongsToSite;
@@ -11,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -18,7 +21,7 @@ use Illuminate\Support\Str;
 /**
  * A captured job (§3) — site-scoped. The table is `job_captures`, NOT `jobs` (the database queue driver
  * owns `jobs`). Privacy is schema-level: `client_name_full`, `address_true`, and the true coordinates are
- * internal only and NEVER pushed to WordPress — only `client_name_display` (First + Last initial), the
+ * internal only, encrypted at rest, and NEVER pushed to WordPress — only `client_name_display` (First + Last initial), the
  * resolved city/county, and the JITTERED coordinates (computed once at capture, stored) reach the public
  * post. The three description fields are distinct on purpose (§7): `raw_description` is the tech's immutable
  * input, `source_description` is the operator-editable seed for every AI call, and `enhanced_description`
@@ -56,6 +59,12 @@ use Illuminate\Support\Str;
  * @property string|null $write_up_angle the angle a facts-only write-up took (JobEnhancer::ANGLES)
  * @property string|null $similar_to_job_id flagged: reads too like this earlier job; blocks approve until edited / re-enhanced
  * @property string|null $import_key the source system's id for an imported row (re-import never duplicates)
+ * @property string|null $location_id the store (GBP location) the job belongs to
+ * @property string|null $customer_id the Joby customer the job was done for
+ * @property ConsentStatus|null $consent_status whether the customer agreed to the job being shared (null = not asked yet)
+ * @property string|null $consent_source where consent was recorded (e.g. `joby_estimate`, `joby_invoice`, `manual`)
+ * @property Carbon|null $consent_at
+ * @property string|null $consent_reference the source document's id (Joby estimate / invoice number)
  */
 class Job extends Model
 {
@@ -81,14 +90,18 @@ class Job extends Model
             'source' => JobSource::class,
             'status' => JobStatus::class,
             'performed_at' => 'date',
-            'lat_true' => 'decimal:7',
-            'lng_true' => 'decimal:7',
+            'client_name_full' => 'encrypted',
+            'address_true' => 'encrypted',
+            'lat_true' => EncryptedCoordinate::class,
+            'lng_true' => EncryptedCoordinate::class,
             'lat_jittered' => 'decimal:7',
             'lng_jittered' => 'decimal:7',
             'photos' => 'array',
             'primary_photo_index' => 'integer',
             'wp_post_id' => 'integer',
             'indexnow_submitted_at' => 'datetime',
+            'consent_status' => ConsentStatus::class,
+            'consent_at' => 'datetime',
         ];
     }
 
@@ -131,6 +144,48 @@ class Job extends Model
     public function publicPath(): string
     {
         return '/jobs/'.$this->publicSlug();
+    }
+
+    /** @return BelongsTo<Location, $this> */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /** @return HasMany<Media, $this> */
+    public function media(): HasMany
+    {
+        return $this->hasMany(Media::class, 'job_capture_id')->orderBy('sort');
+    }
+
+    /** @return HasMany<PublishSurface, $this> */
+    public function publishSurfaces(): HasMany
+    {
+        return $this->hasMany(PublishSurface::class, 'job_capture_id');
+    }
+
+    /** @return HasOne<PublishSurface, $this> */
+    public function wordpressSurface(): HasOne
+    {
+        return $this->hasOne(PublishSurface::class, 'job_capture_id')->where('surface', 'wordpress');
+    }
+
+    /** Whether the customer agreed to the job being shared. Recorded now; the publish gate turns on in Section 3. */
+    public function hasConsent(): bool
+    {
+        return $this->consent_status === ConsentStatus::Granted;
+    }
+
+    /** Whether the company opted in to data licensing (off unless the Owner turns it on). */
+    public function licensingOptIn(): bool
+    {
+        return (bool) $this->site?->account?->data_licensing_opt_in;
     }
 
     /** @return BelongsTo<JobCity, $this> */

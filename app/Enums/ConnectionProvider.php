@@ -18,4 +18,7 @@ enum ConnectionProvider: string
     case Anthropic = 'anthropic';
     case WpAppPassword = 'wp_app_password';
     case Joby = 'joby';
+    // Client-owned endpoints (each client brings their own account): social posting and video.
+    case UploadPost = 'upload_post';
+    case Youtube = 'youtube';
 }
