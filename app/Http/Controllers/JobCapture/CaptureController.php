@@ -13,6 +13,7 @@ use App\JobCapture\Types\JobTypeVocabulary;
 use App\Models\Job;
 use App\Models\Scopes\SiteScope;
 use App\Models\TechDevice;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -88,10 +89,22 @@ class CaptureController extends Controller
         return response()->json(['job_types' => $vocabulary->options((string) $device->site_id)]);
     }
 
-    /** POST /capture/api/jobs — submit a captured job. */
+    /**
+     * POST /capture/api/jobs — submit a captured job. With an `Idempotency-Key` header (or `client_ref` field)
+     * a re-send returns the job the first send made (200, `replayed: true`) instead of making a second one.
+     */
     public function store(Request $request, CaptureIntake $intake): JsonResponse
     {
         $device = $this->device($request);
+
+        $clientRef = trim((string) ($request->header('Idempotency-Key') ?? $request->input('client_ref', '')));
+        if (strlen($clientRef) > 100) {
+            return response()->json(['message' => 'Idempotency-Key is too long (100 characters at most).'], 422);
+        }
+        $clientRef = $clientRef !== '' ? $clientRef : null;
+        if ($clientRef !== null && ($existing = $this->byClientRef($device, $clientRef)) !== null) {
+            return $this->created($existing, replayed: true);
+        }
 
         $validated = $request->validate([
             'client_name_full' => ['nullable', 'string', 'max:255'],
@@ -126,7 +139,7 @@ class CaptureController extends Controller
             $photos[] = $entry;
         }
 
-        $job = $intake->capture($device, new CaptureData(
+        $data = new CaptureData(
             clientNameFull: $validated['client_name_full'] ?? null,
             clientNameDisplay: $validated['client_name_display'] ?? null,
             rawDescription: $validated['raw_description'] ?? null,
@@ -137,15 +150,43 @@ class CaptureController extends Controller
             primaryPhotoIndex: (int) ($validated['primary_photo_index'] ?? 0),
             address: isset($validated['address']) ? trim((string) $validated['address']) : null,
             performedAt: $validated['performed_at'] ?? null,
-        ));
+            clientRef: $clientRef,
+        );
 
-        // `placed`: whether the job has a point (device fix or a geocoded address). False means the office
-        // sets the location in review — the phone says so instead of implying it is done.
+        try {
+            $job = $intake->capture($device, $data);
+        } catch (UniqueConstraintViolationException $e) {
+            // Two sends of the same key raced; the other one made the job.
+            $existing = $clientRef !== null ? $this->byClientRef($device, $clientRef) : null;
+            if ($existing === null) {
+                throw $e;
+            }
+
+            return $this->created($existing, replayed: true);
+        }
+
+        return $this->created($job, replayed: false);
+    }
+
+    /**
+     * `placed`: whether the job has a point (device fix or a geocoded address). False means the office sets
+     * the location in review — the phone says so instead of implying it is done.
+     */
+    private function created(Job $job, bool $replayed): JsonResponse
+    {
         return response()->json([
             'id' => $job->id,
+            'client_ref' => $job->client_ref,
             'status' => $job->status->value,
             'placed' => $job->lat_true !== null && $job->lng_true !== null,
-        ], 201);
+            'replayed' => $replayed,
+        ], $replayed ? 200 : 201);
+    }
+
+    private function byClientRef(TechDevice $device, string $clientRef): ?Job
+    {
+        return Job::query()->withoutGlobalScopes()
+            ->where('site_id', $device->site_id)->where('client_ref', $clientRef)->first();
     }
 
     /** A device by id, resolved cross-tenant (auth happens before a site is bound). */

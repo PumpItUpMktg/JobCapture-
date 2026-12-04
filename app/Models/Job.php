@@ -66,6 +66,7 @@ use Illuminate\Support\Str;
  * @property string|null $consent_source where consent was recorded (e.g. `joby_estimate`, `joby_invoice`, `manual`)
  * @property Carbon|null $consent_at
  * @property string|null $consent_reference the source document's id (Joby estimate / invoice number)
+ * @property string|null $client_ref the phone's idempotency key for this capture (unique per tenant)
  */
 class Job extends Model
 {
@@ -179,6 +180,12 @@ class Job extends Model
     public function media(): HasMany
     {
         return $this->hasMany(Media::class, 'job_capture_id')->orderBy('sort');
+    }
+
+    /** @return HasMany<CaptureUpload, $this> */
+    public function uploads(): HasMany
+    {
+        return $this->hasMany(CaptureUpload::class, 'job_capture_id');
     }
 
     /** @return HasMany<PublishSurface, $this> */

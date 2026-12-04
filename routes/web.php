@@ -3,6 +3,7 @@
 use App\Http\Controllers\JobCapture\CaptureController;
 use App\Http\Controllers\JobCapture\CapturePageController;
 use App\Http\Controllers\JobCapture\JobyWebhookController;
+use App\Http\Controllers\JobCapture\SyncController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
@@ -26,6 +27,12 @@ Route::prefix('capture/api')->group(function (): void {
         Route::get('jobs', [CaptureController::class, 'index']);
         Route::get('options', [CaptureController::class, 'options']);
         Route::post('jobs', [CaptureController::class, 'store']);
+
+        // Sync API (docs/api/capture-sync.md): resumable media uploads and per-job status.
+        Route::get('jobs/{job}/status', [SyncController::class, 'status']);
+        Route::post('jobs/{job}/uploads', [SyncController::class, 'register']);
+        Route::get('uploads/{upload}', [SyncController::class, 'show']);
+        Route::patch('uploads/{upload}', [SyncController::class, 'chunk']);
     });
 });
 

@@ -58,6 +58,7 @@ final class CaptureIntake
             'lng_true' => $lng,
             'performed_at' => $data->performedAt,
             'primary_photo_index' => $data->primaryPhotoIndex,
+            'client_ref' => $data->clientRef,
         ]);
         $job->save();
 

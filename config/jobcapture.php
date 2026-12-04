@@ -209,6 +209,8 @@ return [
     // with location and device metadata stripped. Deleted media is purged after 30 days (pumpitup/media Retention).
     'media' => [
         'max_video_mb' => (int) env('JOBCAPTURE_MAX_VIDEO_MB', 500),
+        // The largest single chunk the phone may send to a resumable upload, in megabytes.
+        'max_chunk_mb' => (int) env('JOBCAPTURE_MAX_CHUNK_MB', 8),
     ],
 
     // Joby intake: a lead moving into the tenant's completed status imports as a captured job.
