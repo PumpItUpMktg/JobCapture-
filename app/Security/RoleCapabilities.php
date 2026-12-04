@@ -12,7 +12,7 @@ use App\Models\User;
  *
  *  - **Super Admin** (internal team — {@see UserRole::Admin} / {@see UserRole::Operator}) holds EVERY
  *    capability, including the backend-correction and sensitive-admin sets.
- *  - **Site Admin** ({@see UserRole::SiteAdmin}) holds only the OPERATE set — running their own site
+ *  - **Owner / Manager** ({@see UserRole::Owner}, {@see UserRole::Manager}) hold only the OPERATE set — running their own site
  *    end-to-end (view, edit, approve, generate, publish). Never the recover/admin powers, so there is
  *    nothing a Site Admin can do that a Super Admin cannot also undo.
  *  - **Client** ({@see UserRole::Client}) holds no operate/admin capabilities here; the read-only
@@ -46,7 +46,7 @@ final class RoleCapabilities
     {
         return match ($role) {
             UserRole::Admin, UserRole::Operator => Capability::cases(), // Super Admin: everything
-            UserRole::SiteAdmin => self::SITE_ADMIN,
+            UserRole::Owner, UserRole::Manager => self::SITE_ADMIN,
             UserRole::Client => [],
             UserRole::Tech => [], // field techs use the capture PWA only — no console capabilities
         };

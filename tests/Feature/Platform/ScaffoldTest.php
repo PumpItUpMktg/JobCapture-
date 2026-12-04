@@ -30,7 +30,7 @@ it('reports an exception without a Flare key and does not throw', function () {
 
 it('lets only Super Admins open the Horizon dashboard', function () {
     expect(Gate::forUser(User::factory()->admin()->create())->allows('viewHorizon'))->toBeTrue()
-        ->and(Gate::forUser(User::factory()->siteAdmin()->create())->allows('viewHorizon'))->toBeFalse()
+        ->and(Gate::forUser(User::factory()->manager()->create())->allows('viewHorizon'))->toBeFalse()
         ->and(Gate::forUser(User::factory()->client()->create())->allows('viewHorizon'))->toBeFalse();
 });
 

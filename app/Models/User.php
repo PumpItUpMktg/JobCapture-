@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use PumpItUp\CoreTenancy\Permission;
+use PumpItUp\CoreTenancy\PermissionSet;
 
 /**
  * @property UserRole $role
@@ -52,13 +54,13 @@ class User extends Authenticatable implements FilamentUser, HasTenants
 
         return match ($panel->getId()) {
             'client' => $this->role === UserRole::Client,
-            // The stand-alone Operations Console: the internal Super Admin tier AND a client-side
-            // Site Admin. (Existing panels are unchanged — a Site Admin reaches neither.)
-            'console' => $this->isSuperAdmin() || $this->isSiteAdmin(),
-            // The operator cockpit: the Super Admin tier (all sites) AND a client-side Site Admin, who
-            // reaches the same panel locked to their membership site(s) — the system surfaces (users,
+            // The stand-alone Operations Console: the internal Super Admin tier AND a client company's
+            // Owner or Manager.
+            'console' => $this->isSuperAdmin() || $this->isClientAdmin(),
+            // The operator cockpit: the Super Admin tier (all sites) AND a client Owner or Manager, who
+            // reaches the same panel locked to their own company's site(s) — the system surfaces (users,
             // queue, credentials, engine controls, tenant lifecycle) hide behind their capabilities.
-            default => $this->role->isStaff() || $this->isSiteAdmin(),
+            default => $this->role->isStaff() || $this->isClientAdmin(),
         };
     }
 
@@ -86,19 +88,70 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     }
 
     /**
-     * Whether this user may operate a tenant in the admin panel: the Super Admin tier, or a Site Admin
-     * (within their membership sites). The gate every operate surface uses; system surfaces gate on
+     * Whether this user may operate a tenant in the admin panel: the Super Admin tier, or a client Owner or
+     * Manager (within their own company's sites). The gate every operate surface uses; system surfaces gate on
      * {@see isSuperAdmin()} or a specific {@see Capability} instead.
      */
     public function canOperate(): bool
     {
-        return $this->isSuperAdmin() || $this->isSiteAdmin();
+        return $this->isSuperAdmin() || $this->isClientAdmin();
     }
 
-    /** A client-side Site Admin (the limited operating role). */
-    public function isSiteAdmin(): bool
+    /** A client company's Owner or Manager. */
+    public function isClientAdmin(): bool
     {
-        return $this->role === UserRole::SiteAdmin;
+        return $this->role->isClientAdmin();
+    }
+
+    private ?Account $companyAccountCache = null;
+
+    private bool $companyAccountResolved = false;
+
+    /** The client company this user belongs to (through a membership), or null for Pump It Up staff. */
+    public function companyAccount(): ?Account
+    {
+        if ($this->role->clientRole() === null) {
+            return null;
+        }
+
+        if (! $this->companyAccountResolved) {
+            $this->companyAccountCache = $this->accounts()->first();
+            $this->companyAccountResolved = true;
+        }
+
+        return $this->companyAccountCache;
+    }
+
+    /**
+     * What this user may do inside their own company: their role's defaults with the company Owner's
+     * overrides applied. Null for Pump It Up staff (they are not limited by company permissions) and for a
+     * client user with no company yet (who may do nothing).
+     */
+    public function companyPermissions(): ?PermissionSet
+    {
+        $role = $this->role->clientRole();
+        if ($role === null) {
+            return null;
+        }
+
+        return $this->companyAccount()?->permissionsFor($role);
+    }
+
+    /**
+     * Whether this user may do something inside a company's site. Pump It Up's Super Admin tier may do
+     * everything everywhere; anyone else must belong to that site's company AND hold the permission.
+     */
+    public function hasCompanyPermission(Permission $permission, Site|string|null $site = null): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($site !== null && ! $this->canSeeSite($site)) {
+            return false;
+        }
+
+        return $this->companyPermissions()?->allows($permission) ?? false;
     }
 
     /** Whether this user's role holds a given operational capability ({@see RoleCapabilities}). */
@@ -143,9 +196,10 @@ class User extends Authenticatable implements FilamentUser, HasTenants
 
         $memberships = $this->memberships()->get(['account_id', 'site_id']);
         if ($memberships->isEmpty()) {
-            // Back-compat: manually-seeded operators with no memberships stay unrestricted. A Site Admin
-            // is ALWAYS scoped — no memberships means no sites, never the whole portfolio.
-            return $this->role === UserRole::SiteAdmin ? [] : null;
+            // Back-compat: manually-seeded operators with no memberships stay unrestricted. A client
+            // user (Owner, Manager, Tech) is ALWAYS scoped — no memberships means no sites, never the whole
+            // portfolio — as is the read-only portal.
+            return $this->role->clientRole() !== null || $this->role === UserRole::Client ? [] : null;
         }
 
         $siteIds = $memberships->pluck('site_id')->filter()->values();

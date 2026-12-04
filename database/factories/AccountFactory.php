@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\AccountType;
 use App\Models\Account;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use PumpItUp\CoreTenancy\Product;
 
 /**
  * @extends Factory<Account>
@@ -22,6 +23,16 @@ class AccountFactory extends Factory
             'billing_reference' => fake()->optional()->bothify('CUST-#####'),
             'billing_email' => fake()->optional()->companyEmail(),
         ];
+    }
+
+    /** Give the new account an active entitlement to each product named. */
+    public function withProducts(Product ...$products): static
+    {
+        return $this->afterCreating(function (Account $account) use ($products): void {
+            foreach ($products as $product) {
+                $account->entitle($product);
+            }
+        });
     }
 
     public function agency(): static

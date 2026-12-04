@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\Site;
 use App\Models\TechDevice;
 use App\Onboarding\WordpressPrep;
+use PumpItUp\CoreTenancy\Product;
 
 /**
  * The standalone Job Capture onboarding path — stands up a client who only runs the field-tech capture →
@@ -32,6 +33,7 @@ final class JobCaptureOnboarder
     {
         $accountName = trim($accountName) !== '' ? trim($accountName) : trim($brandName);
         $account = Account::create(['name' => $accountName, 'type' => 'direct']);
+        $account->entitle(Product::JobCapture);
 
         return Site::create([
             'account_id' => $account->id,

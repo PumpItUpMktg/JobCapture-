@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use PumpItUp\CoreTenancy\ClientRole;
+
 enum UserRole: string
 {
     /** All sites, unrestricted (the platform owner). Part of the internal Super Admin tier. */
@@ -11,11 +13,16 @@ enum UserRole: string
     case Operator = 'operator';
 
     /**
-     * A CLIENT's own admin — operates a single account's site(s) with guardrails (the day-to-day
-     * operating powers, never the backend-correction / credential / user-admin powers). Always
-     * membership-scoped; never unrestricted. Distinct from the read-only {@see self::Client} portal.
+     * A client company's Owner: everything inside their own company, including billing, setup and who can do
+     * what. Always membership-scoped; never sees another company. Permissions are fixed (see ClientRole).
      */
-    case SiteAdmin = 'site_admin';
+    case Owner = 'owner';
+
+    /**
+     * A client company's Manager: reviews, edits, publishes and repairs jobs. Their exact permissions are the
+     * Manager defaults with the company Owner's overrides applied. Was "Site Admin" ('site_admin') before.
+     */
+    case Manager = 'manager';
 
     /** The white-labeled client portal only — never the admin panel. */
     case Client = 'client';
@@ -23,7 +30,7 @@ enum UserRole: string
     /**
      * A field tech — a first-class platform account that signs in ONLY to the capture PWA (via a device
      * token, no password), never a Filament panel. Holding a User row (not just a device) means the
-     * identity is unified: when a client upgrades Job Capture → Job Capture, promoting a tech is a role
+     * identity is unified: when a client moves from Job Capture to Launchpad, promoting a tech is a role
      * change, not a new account.
      */
     case Tech = 'tech';
@@ -44,10 +51,21 @@ enum UserRole: string
         return $this === self::Admin || $this === self::Operator;
     }
 
-    /** A client-side site Admin (the limited operating role). */
-    public function isSiteAdmin(): bool
+    /** A client company's Owner or Manager: the roles that operate their own company in the admin panel. */
+    public function isClientAdmin(): bool
     {
-        return $this === self::SiteAdmin;
+        return $this === self::Owner || $this === self::Manager;
+    }
+
+    /** The client-company role this maps to, or null for Pump It Up staff and the read-only portal. */
+    public function clientRole(): ?ClientRole
+    {
+        return match ($this) {
+            self::Owner => ClientRole::Owner,
+            self::Manager => ClientRole::Manager,
+            self::Tech => ClientRole::Tech,
+            default => null,
+        };
     }
 
     /** Human-facing name for admin surfaces (users list, role pickers, the "viewing as" banner). */
@@ -55,7 +73,8 @@ enum UserRole: string
     {
         return match ($this) {
             self::Admin, self::Operator => 'Super Admin',
-            self::SiteAdmin => 'Site Admin',
+            self::Owner => 'Owner',
+            self::Manager => 'Manager',
             self::Client => 'Client',
             self::Tech => 'Tech',
         };
