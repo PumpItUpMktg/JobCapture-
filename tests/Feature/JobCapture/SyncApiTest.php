@@ -10,6 +10,7 @@ use App\Models\CaptureUpload;
 use App\Models\Job;
 use App\Models\Media;
 use App\Models\TechDevice;
+use App\Publishing\TenantStorage;
 use App\Support\CurrentSite;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -95,9 +96,9 @@ test('a photo arrives in chunks, re-sent chunks are not duplicated, and it lands
     $media = Media::query()->withoutGlobalScopes()->where('job_capture_id', $jobId)->sole();
     expect($media->kind)->toBe(MediaKind::Photo)
         ->and($media->tag)->toBe(MediaTag::Before)
-        ->and($media->r2_key)->toStartWith('sites/'.$this->device->site_id.'/jobs/'.$jobId.'/')
+        ->and($media->r2_key)->toStartWith(app(TenantStorage::class)->prefixForSiteId($this->device->site_id).'/jobs/'.$jobId.'/')
         ->and(CaptureUpload::query()->withoutGlobalScopes()->find($upload['id'])->media_id)->toBe($media->id)
-        ->and(Storage::disk('r2')->allFiles('sites/'.$this->device->site_id.'/uploads'))->toBe([]); // chunks cleaned up
+        ->and(Storage::disk('r2')->allFiles(app(TenantStorage::class)->prefixForSiteId($this->device->site_id).'/uploads'))->toBe([]); // chunks cleaned up
 
     // A chunk re-sent after completion is still just acknowledged.
     sendChunk($this->token, $upload['id'], 0, $a)->assertOk()->assertJson(['result' => 'duplicate', 'status' => 'completed']);

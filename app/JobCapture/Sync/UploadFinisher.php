@@ -11,7 +11,6 @@ use App\Models\Job;
 use App\Models\Media;
 use App\Models\Site;
 use App\Publishing\TenantStorage;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Turns a fully received upload into media: the chunks are joined into one temporary file, checked against the
@@ -52,7 +51,7 @@ final class UploadFinisher
     /** Join the chunks into $path; an error message when the file is not what the phone registered. */
     private function assemble(CaptureUpload $upload, string $path): ?string
     {
-        $disk = Storage::disk(TenantStorage::DISK);
+        $storage = app(TenantStorage::class);
         $out = fopen($path, 'wb');
         if ($out === false) {
             return 'Could not open a temporary file.';
@@ -62,7 +61,7 @@ final class UploadFinisher
         usort($parts, fn (array $a, array $b): int => $a['offset'] <=> $b['offset']);
         try {
             foreach ($parts as $part) {
-                $in = $disk->readStream($part['key']);
+                $in = $storage->disk($part['key'])->readStream($part['key']);
                 if (! is_resource($in)) {
                     return 'A chunk is missing; send the file again.';
                 }
@@ -125,9 +124,9 @@ final class UploadFinisher
 
     private function dropParts(CaptureUpload $upload): void
     {
-        $disk = Storage::disk(TenantStorage::DISK);
+        $storage = app(TenantStorage::class);
         foreach ($upload->parts ?? [] as $part) {
-            $disk->delete($part['key']);
+            $storage->disk($part['key'])->delete($part['key']);
         }
     }
 }

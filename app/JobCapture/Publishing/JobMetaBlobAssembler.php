@@ -6,7 +6,6 @@ use App\Models\CoverageArea;
 use App\Models\Job;
 use App\Models\Scopes\SiteScope;
 use App\Publishing\TenantStorage;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
@@ -113,7 +112,7 @@ final class JobMetaBlobAssembler
     private function url(string $key): string
     {
         try {
-            return Storage::disk(TenantStorage::DISK)->url($key);
+            return app(TenantStorage::class)->disk($key)->url($key);
         } catch (Throwable) {
             return $key;   // no public URL configured (e.g. tests) — the plugin resolves from the key
         }

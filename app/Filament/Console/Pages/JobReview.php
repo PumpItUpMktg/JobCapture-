@@ -11,7 +11,6 @@ use App\Models\Scopes\SiteScope;
 use App\Models\Site;
 use App\Publishing\TenantStorage;
 use BackedEnum;
-use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Throwable;
 
@@ -114,7 +113,7 @@ class JobReview extends ConsolePage
             return '';
         }
         try {
-            return Storage::disk(TenantStorage::DISK)->url($key);
+            return app(TenantStorage::class)->disk($key)->url($key);
         } catch (Throwable) {
             return '';
         }

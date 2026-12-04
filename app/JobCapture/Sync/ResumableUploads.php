@@ -12,7 +12,6 @@ use App\Models\TechDevice;
 use App\Publishing\TenantStorage;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -85,7 +84,7 @@ final class ResumableUploads
             }
 
             $key = $locked->partsPrefix().'/'.str_pad((string) $offset, 15, '0', STR_PAD_LEFT).'.part';
-            Storage::disk(TenantStorage::DISK)->put($key, $bytes);
+            app(TenantStorage::class)->disk($key)->put($key, $bytes);
 
             $parts[] = ['offset' => $offset, 'length' => $length, 'key' => $key];
             $received = $offset + $length;

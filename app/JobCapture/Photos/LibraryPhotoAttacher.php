@@ -5,7 +5,6 @@ namespace App\JobCapture\Photos;
 use App\Models\Job;
 use App\Models\LibraryPhoto;
 use App\Publishing\TenantStorage;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Attaches reusable library photos to a job (§ Job Capture). Each selected {@see LibraryPhoto}'s source bytes
@@ -51,7 +50,7 @@ final class LibraryPhotoAttacher
             if ($photo === null) {
                 continue;
             }
-            $bytes = Storage::disk(TenantStorage::DISK)->get($photo->r2_key);
+            $bytes = app(TenantStorage::class)->disk($photo->r2_key)->get($photo->r2_key);
             if ($bytes === null || $bytes === '') {
                 continue;
             }
