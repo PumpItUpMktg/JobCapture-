@@ -11,3 +11,6 @@ Schedule::command('jobcapture:import-joby-all --execute')->dailyAt('04:40')->wit
 
 // Horizon's metrics graphs need a snapshot every five minutes.
 Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
+
+// Deleted photos and videos are kept 30 days (undo window), then their files and rows are removed for good.
+Schedule::command('jobcapture:purge-media --execute')->dailyAt('03:50')->withoutOverlapping()->onOneServer();
