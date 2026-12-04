@@ -68,6 +68,7 @@ test('re-sending the same job never creates a duplicate', function () {
     expect(Job::withoutGlobalScopes()->where('site_id', $this->device->site_id)->count())->toBe(2);
 
     // Keys are per company: another tenant's phone using the same key gets its own job.
+    CurrentSite::clear(); // the last request left the first company locked
     $other = TechDevice::factory()->create();
     $this->withToken(syncToken($other))->withHeader('Idempotency-Key', 'phone-job-1')
         ->postJson('/capture/api/jobs', ['raw_description' => 'Elsewhere.'])->assertCreated();
@@ -186,10 +187,11 @@ test('a tech never sees or uploads to another tech\'s or another company\'s job'
         'upload_key' => 'p', 'kind' => 'photo', 'size' => 10,
     ])->json('id');
 
+    CurrentSite::clear(); // the last request left this company locked
     $sameCompany = TechDevice::factory()->create(['site_id' => $this->device->site_id]);
     $otherCompany = TechDevice::factory()->create();
-    foreach ([$sameCompany, $otherCompany] as $device) {
-        $token = syncToken($device);
+    $tokens = [syncToken($sameCompany), syncToken($otherCompany)];
+    foreach ($tokens as $token) {
         $this->withToken($token)->getJson("/capture/api/jobs/{$jobId}/status")->assertNotFound();
         $this->withToken($token)->postJson("/capture/api/jobs/{$jobId}/uploads", ['upload_key' => 'x', 'kind' => 'photo', 'size' => 1])->assertNotFound();
         $this->withToken($token)->getJson('/capture/api/uploads/'.$id)->assertNotFound();
