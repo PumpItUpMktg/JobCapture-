@@ -3,7 +3,7 @@
 | Host | Serves | Set up in |
 |---|---|---|
 | `piu-jobcapture.com` | the Laravel app: admin console, tech capture app, phone API (`/capture/api`), Joby webhooks | Laravel Cloud |
-| `media.piu-jobcapture.com` | photos and videos (the R2 bucket's public address) | Cloudflare R2 |
+| `media.sandhogworks.com` | photos and videos (the R2 bucket's public address; any Cloudflare zone on the same account works) | Cloudflare R2 |
 
 The app builds every link from two settings: `APP_URL` (sign-in links, emails, the phone API base) and
 `R2_PUBLIC_URL` (image and video links). Nothing else names a domain. The WordPress plugin is push-only (the app
@@ -21,19 +21,19 @@ calls it), so it needs no change.
 
 ## 2. Media domain (Cloudflare R2)
 1. Cloudflare: **R2 object storage**, open the bucket, then **Settings**, **Custom Domains**, **Add**. Enter
-   `media.piu-jobcapture.com` and **Connect Domain**. R2 adds the DNS record itself. Wait for **Active**.
+   `media.sandhogworks.com` and **Connect Domain**. R2 adds the DNS record itself. Wait for **Active**.
 2. Leave the bucket's **Public Development URL** (r2.dev) **on** for now. Posts already on client sites link
    to it, and those links keep working while it is on.
 
 ## 3. Environment variables (Laravel Cloud, production)
 ```
 APP_URL=https://piu-jobcapture.com
-R2_PUBLIC_URL=https://media.piu-jobcapture.com
+R2_PUBLIC_URL=https://media.sandhogworks.com
 ```
 Redeploy so config is rebuilt. Links in production are always https.
 
 ## 4. Move existing posts onto the media domain
-New publishes use `media.piu-jobcapture.com` straight away. To move posts already live:
+New publishes use `media.sandhogworks.com` straight away. To move posts already live:
 ```
 php artisan jobcapture:republish-live            # counts, changes nothing
 php artisan jobcapture:republish-live --execute  # re-pushes every live job, all clients (never re-shares to social)
