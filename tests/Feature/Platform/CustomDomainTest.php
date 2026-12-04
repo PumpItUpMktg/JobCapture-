@@ -17,14 +17,14 @@ test('sign-in links use the configured app domain and media links the configured
     config(['app.url' => 'https://piu-jobcapture.com']);
     URL::forceRootUrl('https://piu-jobcapture.com');
     URL::forceHttps(); // what AppServiceProvider does in production
-    config(['filesystems.disks.r2.url' => 'https://media.piu-jobcapture.com']);
+    config(['filesystems.disks.r2.url' => 'https://media.sandhogworks.com']);
     Storage::forgetDisk('r2');
 
     $device = TechDevice::factory()->create(['email' => 'tech@example.com']);
     $issued = app(TechRoster::class)->refresh($device);
 
     expect($issued['link'])->toBe('https://piu-jobcapture.com/capture?device='.$device->id)
-        ->and(PhotoUrl::for('sites/s1/jobs/j1/1.jpg'))->toBe('https://media.piu-jobcapture.com/sites/s1/jobs/j1/1.jpg');
+        ->and(PhotoUrl::for('sites/s1/jobs/j1/1.jpg'))->toBe('https://media.sandhogworks.com/sites/s1/jobs/j1/1.jpg');
 });
 
 test('re-pushing live jobs queues every published job across tenants, and only counts without --execute', function () {
