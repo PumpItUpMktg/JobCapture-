@@ -11,6 +11,10 @@ PIT-Launchpad; see `docs/PORT.md` for what moved, what was cut, and what is left
 - Gate before commit: `pint --test`, `phpstan analyse`, `php artisan test`; CI is the gate when vendor is missing.
 - Backed enums in `app/Enums`, ULID keys, `BelongsToSite` on every tenant-scoped model, `SiteScope` global scope.
 - Shared code goes in `packages/<name>` (`pumpitup/<name>`, `PumpItUp\<Name>\`), never importing `App\`.
+- Client companies: one Account per company, Sites under it. Products are `entitlements` rows (pumpitup/core-tenancy
+  `Product`). Client roles are Owner / Manager / Tech; what each may do is `ClientRole::defaults()` plus the company
+  Owner's `role_permissions` overrides. Check them through policies (`$user->can(...)`) or
+  `User::hasCompanyPermission()`, never by comparing roles. Only the Super Admin tier crosses companies.
 - Laravel-native tooling first: Flare for errors, Horizon on Redis for queues.
 - Never commit secrets; every new config key goes in `.env.example` too.
 - Bump the JobCapture plugin version (header + `JOBCAPTURE_VERSION`) on every zip handed out; name the zip with it.

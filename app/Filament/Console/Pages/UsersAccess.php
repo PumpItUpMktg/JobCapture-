@@ -44,7 +44,7 @@ class UsersAccess extends ConsolePage
 
     public string $newEmail = '';
 
-    public string $newRole = 'site_admin';
+    public string $newRole = 'manager';
 
     public ?string $newSiteId = null;
 
@@ -99,7 +99,8 @@ class UsersAccess extends ConsolePage
     {
         return [
             UserRole::Operator->value => 'Super Admin',
-            UserRole::SiteAdmin->value => 'Site Admin',
+            UserRole::Owner->value => 'Owner (client company)',
+            UserRole::Manager->value => 'Manager (client company)',
             UserRole::Client->value => 'Client',
             UserRole::Tech->value => 'Tech (capture device)',
         ];
@@ -149,7 +150,7 @@ class UsersAccess extends ConsolePage
         $tempPassword = Str::password(16);
         $user = User::create(['name' => $name, 'email' => $email, 'role' => $role, 'password' => Hash::make($tempPassword)]);
 
-        if ($role === UserRole::SiteAdmin && $this->newSiteId !== null) {
+        if ($role->isClientAdmin() && $this->newSiteId !== null) {
             $this->assignSite($user->id, $this->newSiteId);
         }
 

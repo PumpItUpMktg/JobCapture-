@@ -51,10 +51,22 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => UserRole::Admin]);
     }
 
-    /** A client-side Site Admin (limited operating role). */
-    public function siteAdmin(): static
+    /** A client company's Owner. */
+    public function owner(): static
     {
-        return $this->state(fn () => ['role' => UserRole::SiteAdmin]);
+        return $this->state(fn () => ['role' => UserRole::Owner]);
+    }
+
+    /** A client company's Manager (was Site Admin). */
+    public function manager(): static
+    {
+        return $this->state(fn () => ['role' => UserRole::Manager]);
+    }
+
+    /** A client company's field tech. */
+    public function tech(): static
+    {
+        return $this->state(fn () => ['role' => UserRole::Tech]);
     }
 
     /** A read-only client-portal user. */

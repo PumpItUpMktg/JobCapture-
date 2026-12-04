@@ -55,8 +55,8 @@ test('the roster is one row per device, grouped by client, only the clients the 
     // A Site Admin of one client sees only that client's techs.
     $account = Account::factory()->create();
     $this->gurus->update(['account_id' => $account->id]);
-    $siteAdmin = User::factory()->siteAdmin()->create();
-    Membership::create(['user_id' => $siteAdmin->id, 'account_id' => $account->id, 'site_id' => $this->gurus->id, 'role' => 'site_admin']);
+    $siteAdmin = User::factory()->manager()->create();
+    Membership::create(['user_id' => $siteAdmin->id, 'account_id' => $account->id, 'site_id' => $this->gurus->id, 'role' => 'manager']);
     expect(array_column(app(TechRoster::class)->forUser($siteAdmin), 'site'))->toBe(['Sump Pump Gurus']);
 });
 
@@ -127,8 +127,8 @@ test('move rebinds the device to another client the actor may see, is audited, a
     // A Site Admin who cannot see the destination may not move a tech there.
     $account = Account::factory()->create();
     $this->gurus->update(['account_id' => $account->id]);
-    $siteAdmin = User::factory()->siteAdmin()->create();
-    Membership::create(['user_id' => $siteAdmin->id, 'account_id' => $account->id, 'site_id' => $this->gurus->id, 'role' => 'site_admin']);
+    $siteAdmin = User::factory()->manager()->create();
+    Membership::create(['user_id' => $siteAdmin->id, 'account_id' => $account->id, 'site_id' => $this->gurus->id, 'role' => 'manager']);
     expect($roster->move($device->fresh(), $this->other, $siteAdmin))->toBeFalse()
         ->and($device->fresh()->site_id)->toBe($this->gurus->id);
 

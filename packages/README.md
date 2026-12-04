@@ -9,4 +9,4 @@ through the path repository in the root `composer.json` (`"url": "packages/*"`),
 - Tests for a package live in the app's suite under `tests/Packages/<Package>` so CI runs them with everything else.
 
 Planned packages (see the Job Capture plan): `core-tenancy`, `geo`, `content-enhancement`, `media`, `wp-agent`,
-`posting`, `joby`, `billing`. `support` is the first, and proves the wiring.
+`posting`, `joby`, `billing`. `support` proves the wiring; `core-tenancy` holds products, client roles and permissions.

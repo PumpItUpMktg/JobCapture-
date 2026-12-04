@@ -21,6 +21,7 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.34",
         "lsolesen/pel": "^0.9",
+        "pumpitup/core-tenancy": "*@dev",
         "pumpitup/support": "*@dev",
         "spatie/laravel-flare": "^3.6",
         "symfony/http-client": "^8.1",

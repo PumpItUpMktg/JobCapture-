@@ -3,6 +3,8 @@
 namespace App\JobCapture\Auth;
 
 use App\Enums\UserRole;
+use App\Models\Membership;
+use App\Models\Site;
 use App\Models\TechDevice;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -37,6 +39,13 @@ final class TechProvisioner
             'role' => UserRole::Tech,
             'password' => Hash::make(Str::password(32)),
         ]);
+
+        // The tech belongs to the site's company, so company permissions (and isolation) apply to them too.
+        $site = Site::query()->withoutGlobalScopes()->findOrFail($siteId);
+        Membership::query()->firstOrCreate(
+            ['user_id' => $user->id, 'account_id' => $site->account_id, 'site_id' => $site->id],
+            ['role' => UserRole::Tech->value],
+        );
 
         $device = TechDevice::create([
             'site_id' => $siteId,

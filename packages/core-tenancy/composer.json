@@ -1,0 +1,15 @@
+{
+    "name": "pumpitup/core-tenancy",
+    "description": "Products, entitlements and per-company role permissions shared by Job Capture and Launchpad.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "PumpItUp\\CoreTenancy\\": "src/"
+        }
+    },
+    "minimum-stability": "stable"
+}

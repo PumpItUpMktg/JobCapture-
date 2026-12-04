@@ -42,7 +42,7 @@
                         @endforeach
                     </select>
                 </div>
-                @if ($newRole === 'site_admin' || $newRole === 'tech')
+                @if (in_array($newRole, ['owner', 'manager', 'tech'], true))
                     <div class="us-field"><label>Site</label>
                         <select class="us-input" wire:model="newSiteId">
                             <option value="">—</option>
