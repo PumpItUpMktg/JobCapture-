@@ -21,6 +21,20 @@ JobCapture-only site → fresh consolidated migrations → the Joby intake (sign
 Laravel 13 · PHP 8.4 · PostgreSQL · Filament v5 · Pest 4 · Larastan · Pint · Vite. Photos on Cloudflare R2.
 Claude for the write-up. US Census geocoder. Upload-Post for GBP / Facebook / Instagram.
 
+## Layout
+
+- The Laravel app lives at the repo root (that is where Laravel Cloud builds and deploys it).
+- `packages/` holds the shared Composer packages (`pumpitup/*`) that Job Capture and Launchpad both use; the root
+  `composer.json` requires them through a path repository. See `packages/README.md`.
+- `wordpress-plugin/jobcapture` is the WordPress plugin.
+
+## Operations
+
+- **Queue:** Redis, run by Horizon. Two supervisors: `default` (drafts, geocoding, imports; 900s timeout) and
+  `publish` (WordPress pushes; 120s). Dashboard at `/horizon`, Super Admins only. On Laravel Cloud: attach a
+  Redis/Valkey cache resource and run `php artisan horizon` as the worker process instead of `queue:work`.
+- **Errors:** Flare. Set `FLARE_KEY`; `php artisan flare:test` sends a test report.
+
 ## Commands
 
 ```bash
@@ -28,6 +42,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate
 php artisan migrate
 composer run dev
+php artisan horizon            # queue worker (needs Redis)
 ./vendor/bin/pest · ./vendor/bin/pint --test · ./vendor/bin/phpstan analyse
 ```
 

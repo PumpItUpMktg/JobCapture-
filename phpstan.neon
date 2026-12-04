@@ -5,6 +5,7 @@ parameters:
     paths:
         - app
         - database
+        - packages
 
     level: 5
 

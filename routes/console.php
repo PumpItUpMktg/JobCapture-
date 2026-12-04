@@ -8,3 +8,6 @@ Schedule::command('jobcapture:sync-social-channels --all')->dailyAt('05:20')->wi
 
 // Joby safety net: a missed webhook never loses a job — re-pull each connected tenant's completed leads daily.
 Schedule::command('jobcapture:import-joby-all --execute')->dailyAt('04:40')->withoutOverlapping()->onOneServer();
+
+// Horizon's metrics graphs need a snapshot every five minutes.
+Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();

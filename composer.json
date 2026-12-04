@@ -1,17 +1,28 @@
 {
     "name": "pumpitupmktg/jobcapture",
     "type": "project",
-    "description": "Job Capture \u2014 field-tech job capture \u2192 AI write-up \u2192 review \u2192 publish to the customer's own WordPress (JobCapture plugin) \u2192 GBP/Facebook share. Multi-tenant, standalone.",
+    "description": "Job Capture — field-tech job capture → AI write-up → review → publish to the customer's own WordPress (JobCapture plugin) → GBP/Facebook share. Multi-tenant, standalone.",
     "license": "proprietary",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
     "require": {
         "php": "^8.3",
         "anthropic-ai/sdk": "^0.27.0",
         "filament/filament": "^5.0",
         "laravel/framework": "^13.19",
+        "laravel/horizon": "^5.52",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.34",
         "lsolesen/pel": "^0.9",
-        "sentry/sentry-laravel": "^4.25",
+        "pumpitup/support": "*@dev",
+        "spatie/laravel-flare": "^3.6",
         "symfony/http-client": "^8.1",
         "symfony/postmark-mailer": "^8.1"
     },
