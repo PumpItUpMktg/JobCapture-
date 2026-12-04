@@ -76,11 +76,11 @@ final class JobEnhancer
         $job->forceFill(['status' => JobStatus::Enhancing])->save();
 
         $photoCount = is_array($job->photos) ? count($job->photos) : 0;
-        $angle = $factsOnly ? $this->angleFor($job) : null;
+        $angle = $factsOnly ? $this->angleFor($job) : self::ANGLES[0];
 
         try {
             $data = $factsOnly
-                ? $this->parse($this->claude->complete($this->factsPrompt($job, $angle ?? self::ANGLES[0], $photoCount), self::SYSTEM_FACTS))
+                ? $this->parse($this->claude->complete($this->factsPrompt($job, $angle, $photoCount), self::SYSTEM_FACTS))
                 : $this->parse($this->claude->complete($this->prompt($job, $source, $photoCount), self::SYSTEM));
             $similar = null;
             if ($factsOnly) {
@@ -88,7 +88,7 @@ final class JobEnhancer
                 $similar = $description !== '' ? $this->mostSimilar($job, $description) : null;
                 if ($similar !== null) {
                     // Too like an earlier page: one retry on the next angle, structured differently.
-                    $angle = self::nextAngle($angle ?? self::ANGLES[0]);
+                    $angle = self::nextAngle($angle);
                     $retry = $this->parse($this->claude->complete($this->factsPrompt($job, $angle, $photoCount, true), self::SYSTEM_FACTS));
                     $retryDescription = trim((string) ($retry['description'] ?? ''));
                     if ($retryDescription !== '') {
