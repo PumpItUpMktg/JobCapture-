@@ -9,7 +9,6 @@ use App\Models\Media;
 use App\Models\Site;
 use App\Publishing\TenantStorage;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PumpItUp\Media\Mp4MetadataStripper;
 
@@ -52,7 +51,7 @@ final class JobVideoStore
             return null;
         }
         try {
-            Storage::disk(TenantStorage::DISK)->writeStream($key, $stream);
+            $this->storage->disk($key)->writeStream($key, $stream);
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);

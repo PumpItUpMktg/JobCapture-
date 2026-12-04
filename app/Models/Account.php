@@ -22,6 +22,8 @@ use PumpItUp\CoreTenancy\Product;
  * @property string|null $logo_url
  * @property string|null $primary_color
  * @property string|null $accent_color
+ * @property string|null $media_bucket a dedicated R2 bucket for this client's files (empty = the main bucket)
+ * @property string|null $media_public_url the public address of that bucket (e.g. https://media.client.com)
  * @property bool $data_licensing_opt_in off unless the company Owner opts in; nothing is built on it yet
  */
 class Account extends Model

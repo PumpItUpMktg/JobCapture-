@@ -7,7 +7,6 @@ use App\Models\Job;
 use App\Models\Site;
 use App\Publishing\TenantStorage;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * The single path that persists a job's photos to R2 (§ Job Capture). Every capture path — tech PWA, operator
@@ -80,7 +79,6 @@ final class JobPhotoStore
         }
 
         $point = $this->publicPoint($job);
-        $disk = Storage::disk(TenantStorage::DISK);
         $rewritten = 0;
 
         foreach ($rows as $i => $row) {
@@ -88,7 +86,7 @@ final class JobPhotoStore
                 continue;
             }
 
-            $bytes = $disk->get($row['r2_key']);
+            $bytes = $this->storage->disk($row['r2_key'])->get($row['r2_key']);
             if (! is_string($bytes) || $bytes === '') {
                 continue;
             }
@@ -100,7 +98,7 @@ final class JobPhotoStore
                 continue;
             }
 
-            $disk->put($row['r2_key'], $clean);
+            $this->storage->disk($row['r2_key'])->put($row['r2_key'], $clean);
             $rows[$i] = [...$row, ...$this->row($row['r2_key'], $clean, $point)];
             $rewritten++;
         }

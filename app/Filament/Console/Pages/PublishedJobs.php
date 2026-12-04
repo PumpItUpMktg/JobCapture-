@@ -16,7 +16,6 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
@@ -199,7 +198,7 @@ class PublishedJobs extends ConsolePage
             return '';
         }
         try {
-            return Storage::disk(TenantStorage::DISK)->url($key);
+            return app(TenantStorage::class)->disk($key)->url($key);
         } catch (Throwable) {
             return '';
         }

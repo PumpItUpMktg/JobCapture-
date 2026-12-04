@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * A reusable Job Capture photo owned by an Account (§ Job Capture). The source original lives in R2; attaching
@@ -39,7 +38,7 @@ class LibraryPhoto extends Model
     /** The public R2/CDN URL of the source original. */
     public function url(): string
     {
-        return Storage::disk(TenantStorage::DISK)->url($this->r2_key);
+        return app(TenantStorage::class)->url($this->r2_key);
     }
 
     /** @return array<string, string> */

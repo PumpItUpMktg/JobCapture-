@@ -6,7 +6,6 @@ use App\Models\Media;
 use App\Publishing\TenantStorage;
 use App\Support\CurrentSite;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 use PumpItUp\Media\Retention;
 
 /**
@@ -24,14 +23,14 @@ class PurgeDeletedMediaCommand extends Command
     {
         CurrentSite::clear();
         $execute = (bool) $this->option('execute');
-        $disk = Storage::disk(TenantStorage::DISK);
+        $storage = app(TenantStorage::class);
         $cutoff = Retention::cutoff(now());
         $rows = 0;
         $files = 0;
 
         Media::query()->withoutGlobalScopes()->onlyTrashed()
             ->where('deleted_at', '<', $cutoff)
-            ->chunkById(200, function ($batch) use ($execute, $disk, &$rows, &$files): void {
+            ->chunkById(200, function ($batch) use ($execute, $storage, &$rows, &$files): void {
                 foreach ($batch as $media) {
                     /** @var Media $media */
                     $key = (string) $media->r2_key;
@@ -40,7 +39,7 @@ class PurgeDeletedMediaCommand extends Command
 
                     if ($execute) {
                         if ($key !== '' && ! $shared) {
-                            $disk->delete($key);
+                            $storage->disk($key)->delete($key);
                         }
                         $media->forceDelete();
                     }

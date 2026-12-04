@@ -6,6 +6,7 @@ use App\Enums\MediaKind;
 use App\Enums\MediaTag;
 use App\Enums\UploadStatus;
 use App\Models\Concerns\BelongsToSite;
+use App\Publishing\TenantStorage;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * One resumable upload of a photo or video from the phone into a job. Chunks arrive at byte offsets and are
- * kept under `sites/{site}/uploads/{upload}/` in R2 until the file is whole; then it is assembled, checked and
+ * kept under the client's folder (`clients/{account}/sites/{site}/uploads/{upload}/`) in R2 until the file is whole; then it is assembled, checked and
  * stored as {@see Media}.
  *
  * @property string $id
@@ -55,7 +56,7 @@ class CaptureUpload extends Model
     /** The R2 folder holding this upload's chunks until it is assembled. */
     public function partsPrefix(): string
     {
-        return 'sites/'.$this->site_id.'/uploads/'.$this->id;
+        return app(TenantStorage::class)->prefixForSiteId($this->site_id).'/uploads/'.$this->id;
     }
 
     /** @return array<string, mixed> what the phone sees */

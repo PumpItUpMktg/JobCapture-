@@ -7,6 +7,7 @@ use App\Media\JobVideoStore;
 use App\Models\Job;
 use App\Models\Media;
 use App\Models\Site;
+use App\Publishing\TenantStorage;
 use App\Support\CurrentSite;
 use Illuminate\Support\Facades\Storage;
 use lsolesen\pel\PelDataWindow;
@@ -64,7 +65,7 @@ test('a phone photo is stored under the client\'s job folder with no maker, mode
     $stored = Storage::disk('r2')->get($media->r2_key);
     expect($media->kind)->toBe(MediaKind::Photo)
         ->and($media->site_id)->toBe($job->site_id)
-        ->and($media->r2_key)->toStartWith('sites/'.$site->id.'/jobs/'.$job->id.'/')
+        ->and($media->r2_key)->toStartWith('clients/'.$site->account_id.'/sites/'.$site->id.'/jobs/'.$job->id.'/')
         ->and($media->sha256)->toBe(hash('sha256', $stored))
         ->and($stored)->not->toContain('PhoneMakerCo')->not->toContain('PhoneModel')
         ->and($stored)->not->toContain("Exif\0\0"); // no point yet, so no EXIF block at all
@@ -80,7 +81,7 @@ test('a phone video is stripped, stored under the client\'s job folder, and reco
         ->and($media->mime)->toBe('video/quicktime')
         ->and($media->duration_seconds)->toBe(2)
         ->and([$media->width, $media->height])->toBe([64, 48])
-        ->and($media->r2_key)->toStartWith('sites/'.$job->site_id.'/jobs/'.$job->id.'/video-')->toEndWith('.mov');
+        ->and($media->r2_key)->toStartWith(app(TenantStorage::class)->prefixForSiteId($job->site_id).'/jobs/'.$job->id.'/video-')->toEndWith('.mov');
 
     $stored = (string) Storage::disk('r2')->get($media->r2_key);
     expect($stored)->not->toContain('51.5007')->not->toContain('iPhone')
