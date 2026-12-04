@@ -26,7 +26,7 @@ class CustomerFactory extends Factory
             'email' => fake()->safeEmail(),
             'address' => fake()->streetAddress(),
             'city' => fake()->city(),
-            'state' => fake()->stateAbbr(),
+            'state' => fake()->randomElement(['PA', 'NJ', 'NY', 'DE', 'MD']),
             'display_name' => Customer::displayNameFor($name),
         ];
     }
