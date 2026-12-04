@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $compromised_reason
  * @property Carbon|null $exposed_at
  * @property Carbon|null $last_rotated_at
+ * @property Carbon|null $last_checked_at when the health check last proved the connection works
  */
 class Connection extends Model
 {
@@ -77,6 +78,7 @@ class Connection extends Model
             'credentials' => 'encrypted:array',
             'scopes' => 'array',
             'last_rotated_at' => 'datetime',
+            'last_checked_at' => 'datetime',
             'compromised' => 'boolean',
             'exposed_at' => 'datetime',
         ];

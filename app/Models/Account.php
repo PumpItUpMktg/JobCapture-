@@ -22,6 +22,7 @@ use PumpItUp\CoreTenancy\Product;
  * @property string|null $logo_url
  * @property string|null $primary_color
  * @property string|null $accent_color
+ * @property bool $data_licensing_opt_in off unless the company Owner opts in; nothing is built on it yet
  */
 class Account extends Model
 {
@@ -139,6 +140,7 @@ class Account extends Model
     {
         return [
             'type' => AccountType::class,
+            'data_licensing_opt_in' => 'boolean',
         ];
     }
 }
