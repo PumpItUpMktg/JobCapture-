@@ -1,0 +1,23 @@
+{
+    "name": "pumpitup/support",
+    "description": "Shared helpers for Pump It Up products (Job Capture, Launchpad). The first package in /packages; it proves the path-repository wiring.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "illuminate/support": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "PumpItUp\\Support\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "PumpItUp\\Support\\SupportServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

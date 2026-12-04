@@ -10,6 +10,8 @@ PIT-Launchpad; see `docs/PORT.md` for what moved, what was cut, and what is left
 - PR descriptions carry the spec well enough to rebuild from.
 - Gate before commit: `pint --test`, `phpstan analyse`, `php artisan test`; CI is the gate when vendor is missing.
 - Backed enums in `app/Enums`, ULID keys, `BelongsToSite` on every tenant-scoped model, `SiteScope` global scope.
+- Shared code goes in `packages/<name>` (`pumpitup/<name>`, `PumpItUp\<Name>\`), never importing `App\`.
+- Laravel-native tooling first: Flare for errors, Horizon on Redis for queues.
 - Never commit secrets; every new config key goes in `.env.example` too.
 - Bump the JobCapture plugin version (header + `JOBCAPTURE_VERSION`) on every zip handed out; name the zip with it.
 - Everything for all tenants — no brand hardcoding.
