@@ -87,15 +87,9 @@ class TenantStorage
     public function diskForAccount(?string $accountId): FilesystemAdapter
     {
         $target = $accountId !== null ? $this->target($accountId) : ['bucket' => null, 'url' => null];
-        $disk = $target['bucket'] === null
+        return $target['bucket'] === null
             ? Storage::disk(self::DISK)
             : ($this->disks[$target['bucket']] ??= $this->build($target['bucket'], $target['url']));
-
-        if (! $disk instanceof FilesystemAdapter) {
-            throw new RuntimeException('The media disk is not a filesystem adapter.');
-        }
-
-        return $disk;
     }
 
     /** A disk for a dedicated bucket: the main R2 settings with another bucket and public address. */

@@ -216,9 +216,7 @@ final class MediaMover
         try {
             $to->writeStream($toKey, $stream);
         } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
+            fclose($stream);
         }
     }
 
