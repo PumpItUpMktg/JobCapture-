@@ -17,7 +17,7 @@ final class JobMediaMirror
 {
     public function sync(Job $job): void
     {
-        $rows = is_array($job->photos) ? array_values($job->photos) : [];
+        $rows = is_array($job->photos) ? $job->photos : [];
 
         /** @var Collection<string, Media> $existing */
         $existing = Media::query()->withoutGlobalScopes()->withTrashed()
@@ -26,7 +26,7 @@ final class JobMediaMirror
 
         $keep = [];
         foreach ($rows as $i => $row) {
-            $key = (string) ($row['r2_key'] ?? '');
+            $key = $row['r2_key'];
             if ($key === '') {
                 continue;
             }

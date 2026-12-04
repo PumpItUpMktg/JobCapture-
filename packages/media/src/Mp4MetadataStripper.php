@@ -186,8 +186,8 @@ final class Mp4MetadataStripper
             fseek($handle, $afterTimes);
             $raw = fread($handle, 4 + $timeBytes);
             if (is_string($raw) && strlen($raw) === 4 + $timeBytes) {
-                $state['timescale'] = unpack('N', substr($raw, 0, 4))[1];
-                $state['duration'] = $wide ? unpack('J', substr($raw, 4))[1] : unpack('N', substr($raw, 4))[1];
+                $state['timescale'] = (int) unpack('N', substr($raw, 0, 4))[1];
+                $state['duration'] = (int) ($wide ? unpack('J', substr($raw, 4))[1] : unpack('N', substr($raw, 4))[1]);
             }
         }
 
@@ -196,8 +196,8 @@ final class Mp4MetadataStripper
             fseek($handle, $box['end'] - 8);
             $raw = fread($handle, 8);
             if (is_string($raw) && strlen($raw) === 8) {
-                $width = unpack('N', substr($raw, 0, 4))[1] >> 16;
-                $height = unpack('N', substr($raw, 4, 4))[1] >> 16;
+                $width = ((int) unpack('N', substr($raw, 0, 4))[1]) >> 16;
+                $height = ((int) unpack('N', substr($raw, 4, 4))[1]) >> 16;
                 if ($width > 0 && $height > 0) {
                     $state['width'] = $width;
                     $state['height'] = $height;
