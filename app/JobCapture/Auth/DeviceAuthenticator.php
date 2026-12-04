@@ -5,6 +5,7 @@ namespace App\JobCapture\Auth;
 use App\Enums\UserRole;
 use App\Models\Membership;
 use App\Models\Scopes\SiteScope;
+use App\Models\Scopes\VisibleTenantScope;
 use App\Models\Site;
 use App\Models\TechDevice;
 use App\Models\User;
@@ -109,7 +110,9 @@ final class DeviceAuthenticator
             return null;
         }
 
-        return TechDevice::withoutGlobalScope(SiteScope::class)
+        // The token is the tenant: look the device up past both tenant scopes, so a web session that happens to
+        // be signed in (another company's console user) can never hide or swap the device the token names.
+        return TechDevice::withoutGlobalScopes([SiteScope::class, VisibleTenantScope::class])
             ->where('personal_access_token_id', $accessToken->getKey())
             ->first();
     }
@@ -121,7 +124,7 @@ final class DeviceAuthenticator
      */
     private function adoptLegacyToken(string $token): ?TechDevice
     {
-        $device = TechDevice::withoutGlobalScope(SiteScope::class)
+        $device = TechDevice::withoutGlobalScopes([SiteScope::class, VisibleTenantScope::class])
             ->whereNull('personal_access_token_id')
             ->where('token_hash', $this->hash($token))
             ->first();
