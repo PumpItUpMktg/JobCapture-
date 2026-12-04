@@ -18,17 +18,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Laravel\Sanctum\HasApiTokens;
 use PumpItUp\CoreTenancy\Permission;
 use PumpItUp\CoreTenancy\PermissionSet;
 
 /**
  * @property UserRole $role
+ * @property Carbon|null $locked_at
  */
 class User extends Authenticatable implements FilamentUser, HasTenants
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUlids, Notifiable;
+    use HasApiTokens, HasFactory, HasUlids, Notifiable;
 
     /**
      * Request-scoped memo for {@see permittedSiteIds()} (the visibility scopes hit it on every query).
@@ -47,6 +50,11 @@ class User extends Authenticatable implements FilamentUser, HasTenants
      */
     public function canAccessPanel(Panel $panel): bool
     {
+        // A locked person is out of every panel at once, whatever their role.
+        if ($this->isLocked()) {
+            return false;
+        }
+
         // Platform super-user: god mode — every panel, including the client portal.
         if ($this->isPlatformSuperUser()) {
             return true;
@@ -74,6 +82,12 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         $email = strtolower(trim((string) $this->email));
 
         return $email !== '' && in_array($email, (array) config('jobcapture.super_users', []), true);
+    }
+
+    /** Locked out by an admin: no panel, no device token works. */
+    public function isLocked(): bool
+    {
+        return $this->locked_at !== null;
     }
 
     public function isAdmin(): bool
@@ -305,6 +319,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'locked_at' => 'datetime',
         ];
     }
 }

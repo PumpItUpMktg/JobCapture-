@@ -7,6 +7,7 @@ use App\Models\TechDevice;
 use App\Support\CurrentSite;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -34,6 +35,11 @@ class AuthenticateTechDevice
 
         $this->currentSite->setId($device->site_id);
         $request->attributes->set('tech_device', $device);
+
+        // The tech is the request's user, so policies (company permissions) apply to API calls too.
+        if ($device->user !== null) {
+            Auth::setUser($device->user);
+        }
 
         return $next($request);
     }

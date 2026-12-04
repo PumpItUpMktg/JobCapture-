@@ -19,4 +19,7 @@ enum AuditAction: string
     case TechMoved = 'tech_moved';
     case TechRemoved = 'tech_removed';
     case PermissionChanged = 'permission_changed';
+    case DeviceSignedOut = 'device_signed_out';
+    case UserLocked = 'user_locked';
+    case UserUnlocked = 'user_unlocked';
 }
