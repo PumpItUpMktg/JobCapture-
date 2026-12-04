@@ -33,6 +33,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -104,6 +105,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureRateLimits();
+
+        // Every link the app makes (tech sign-in links, emails, the API base) is built from APP_URL. In
+        // production it is always https, even though TLS ends at the load balancer in front of the app.
+        URL::forceHttps($this->app->isProduction());
 
         // A database built before the schema was consolidated is bridged before `migrate` computes what is
         // pending, so a deploy needs no extra command. No-op on a fresh or already-adopted database.

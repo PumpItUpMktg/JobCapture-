@@ -1,6 +1,6 @@
 # Capture sync API (for the Expo app)
 
-Base path: `/capture/api`. JSON in and out unless noted. All job and upload endpoints need the device token:
+Base URL: `https://piu-jobcapture.com/capture/api` in production (`APP_URL` + `/capture/api`). JSON in and out unless noted. All job and upload endpoints need the device token:
 `Authorization: Bearer <token>`. The token names the company, so every call only ever sees that company's data,
 and a tech only sees their own jobs and uploads. Rate limit: `JOBCAPTURE_API_PER_MINUTE` per device (default
 120), then `429`.
