@@ -24,6 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'capture/api/*',
             'integrations/*',
         ]);
+
+        // Signed-out visitors go to the panel's sign-in page. Without this, an auth failure outside Filament's
+        // own redirect falls back to a route named "login", which this app doesn't have (Filament's is
+        // filament.admin.auth.login), and the visitor gets an error page instead of the sign-in form.
+        $middleware->redirectGuestsTo(fn (): string => route('filament.admin.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Every unhandled error goes to Flare (no-op until FLARE_KEY is set). `php artisan flare:test` proves it.

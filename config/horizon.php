@@ -206,9 +206,11 @@ return [
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,
-            'maxTime' => 0,
-            'maxJobs' => 0,
-            'memory' => 256,
+            // Recycle each worker after an hour or 500 jobs, and after any job that leaves it above 128 MB,
+            // so a long-lived worker can't creep up and push the app server out of memory.
+            'maxTime' => 3600,
+            'maxJobs' => 500,
+            'memory' => 128,
             'tries' => 1,
             'timeout' => 900,
             'nice' => 0,
@@ -220,8 +222,8 @@ return [
             'queue' => ['publish'],
             'balance' => 'simple',
             'maxProcesses' => 1,
-            'maxTime' => 0,
-            'maxJobs' => 0,
+            'maxTime' => 3600,
+            'maxJobs' => 500,
             'memory' => 128,
             'tries' => 1,
             'timeout' => 120,
@@ -230,14 +232,16 @@ return [
     ],
 
     'environments' => [
+        // Horizon runs on the app server beside the website, so production stays small: 3 workers at most
+        // (was 8). Raise these in Laravel Cloud's environment settings once Horizon has its own worker cluster.
         'production' => [
             'default' => [
-                'maxProcesses' => 6,
+                'maxProcesses' => (int) env('HORIZON_DEFAULT_MAX_PROCESSES', 2),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
             'publish' => [
-                'maxProcesses' => 2,
+                'maxProcesses' => (int) env('HORIZON_PUBLISH_MAX_PROCESSES', 1),
             ],
         ],
 
